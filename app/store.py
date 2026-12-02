@@ -59,7 +59,7 @@ class Dataset:
             "kinds": {str(c): infer_kind(self.df[c].head(2000)) for c in self.df.columns},
             "can_undo": bool(self.history),
             "log": list(self.log),
-            "meta": {k: v for k, v in self.meta.items() if k in ("schema", "source", "note")},
+            "meta": {k: v for k, v in self.meta.items() if k in ("schema", "source", "note", "purpose")},
         }
 
 

@@ -29,9 +29,9 @@ async function refreshList(selectId) {
   if (!S.list.find((d) => d.id === S.cur)) S.cur = S.list[0]?.id || null;
   renderSide(); renderMain();
 }
-function addDatasets(res) {
+async function addDatasets(res) {
   (res.errors || []).forEach((e) => toast(`${e.file}: ${e.error}`, true));
-  if (res.datasets?.length) { toast(`${res.datasets.length} dataset ditambahkan`); S.tab = "data"; S.page = { offset: 0, sort: null, desc: false, q: "" }; S.chat = []; return refreshList(res.datasets[0].id); }
+  if (res.datasets?.length) { toast(`${res.datasets.length} dataset ditambahkan`); S.tab = "data"; S.page = { offset: 0, sort: null, desc: false, q: "" }; S.chat = []; await refreshList(res.datasets[0].id); const nd = S.list.find((d) => d.id === res.datasets[0].id); if (nd && !nd.meta?.purpose) askPurposeDialog(nd); return; }
 }
 async function upload(files) {
   const fd = new FormData(); [...files].forEach((f) => fd.append("files", f));
@@ -220,11 +220,63 @@ async function viewEda(ds) {
   api(`/datasets/${ds.id}/auto-charts`).then((x) => { const g = $("#auto"); g.replaceChildren(...x.charts.map((c) => chartCard(c))); if (!x.charts.length) g.innerHTML = '<p class="muted">Belum ada diagram otomatis untuk data ini.</p>'; }).catch((e) => toast(e.message, true));
 }
 
+/* ------------------------------------------------- TUJUAN DATA & RENCANA GRAFIK */
+const PLAN = { purposes: null, sel: {} };
+async function loadPurposes() { if (!PLAN.purposes) PLAN.purposes = (await api("/purposes")).purposes; return PLAN.purposes; }
+async function setPurpose(ds, body) { const r = await api(`/datasets/${ds.id}/purpose`, { json: body }); ds.meta = { ...(ds.meta || {}), purpose: r.purpose }; const i = S.list.findIndex((d) => d.id === ds.id); if (i >= 0) S.list[i] = r.dataset; S.cur = ds.id; return r.purpose; }
+function goStep(st) {
+  if (st.tab === "ml") { ML.engine = st.engine || ML.engine; ML.preset = st.params || {}; }
+  S.tab = st.tab; renderMain();
+}
+async function drawPlan(ds) {
+  const box = $("#plan"); if (!box) return;
+  const purposes = await loadPurposes(); const cur_ = S.list.find((d) => d.id === ds.id) || ds;
+  const pid = cur_.meta?.purpose?.id || null, ptxt = cur_.meta?.purpose?.text || "";
+  box.innerHTML = `<div class="card"><h3 style="margin-top:0">🎯 Data ini untuk apa?</h3>
+   <p class="muted">Jawaban Anda menentukan jenis grafik, alasan pemilihannya, dan langkah berikutnya yang disarankan. Bisa diganti kapan saja.</p>
+   <div class="form" id="pp">${purposes.map((p) => `<button data-p="${p.id}" class="${p.id === pid ? "primary" : ""}" title="${esc(p.desc)}">${esc(p.label)}</button>`).join("")}</div>
+   <div class="form" style="margin-top:8px"><label style="flex:1;min-width:260px">…atau tulis dengan kata sendiri<input id="ptxt" value="${esc(ptxt)}" placeholder="mis. saya ingin tahu kenapa penjualan turun bulan lalu"></label><button id="pgo">Terapkan</button></div>
+   <div id="planout" style="margin-top:12px"></div></div>`;
+  const run = guard(async () => {
+    const o = $("#planout"); o.innerHTML = '<p class="muted spin">Menyusun rekomendasi grafik…</p>';
+    const sel = PLAN.sel[ds.id] || {};
+    const r = await api(`/datasets/${ds.id}/chart-plan`, { json: { purpose: (S.list.find((d) => d.id === ds.id)?.meta?.purpose?.id) || null, ...sel } });
+    const opt = (list, cur2, none) => (none ? '<option value="">—</option>' : "") + list.map((c) => `<option ${c === cur2 ? "selected" : ""}>${esc(c)}</option>`).join("");
+    o.innerHTML = `<h4 style="margin:0 0 6px">Rekomendasi untuk: ${esc(r.label)}</h4>
+     <div class="form"><label>Ukuran (angka)<select id="s-m">${opt(r.options.measures, r.chosen.measure, true)}</select></label><label>Kelompok<select id="s-g">${opt(r.options.groups, r.chosen.group, true)}</select></label>
+     <label>Waktu<select id="s-d">${opt(r.options.dates, r.chosen.date, true)}</select></label>${r.purpose === "predict" ? `<label>Target<select id="s-t">${opt(r.options.targets, r.chosen.target, false)}</select></label>` : ""}</div>
+     ${r.notes.map((n) => `<div class="insight"><b>ℹ ${esc(n)}</b></div>`).join("")}<div class="grid" id="pg-grid"></div>
+     <h4 style="margin:14px 0 6px">➡ Langkah berikutnya yang disarankan</h4><div id="steps"></div>`;
+    $("#pg-grid").append(...r.charts.map((c) => chartCard(c)));
+    $("#steps").innerHTML = r.next.map((n, i) => `<div class="insight"><button class="${i === 0 ? "primary" : ""}" data-n="${i}">${i + 1}. ${esc(n.label)}</button><small>${esc(n.why)}</small></div>`).join("");
+    $("#steps").onclick = (e) => { const b = e.target.closest("[data-n]"); if (b) goStep(r.next[+b.dataset.n]); };
+    ["m", "g", "d", "t"].forEach((k) => { const el = $("#s-" + k); if (el) el.onchange = () => { PLAN.sel[ds.id] = { measure: $("#s-m").value || null, group: $("#s-g").value || null, date: $("#s-d").value || null, target: $("#s-t")?.value || null }; run(); }; });
+  });
+  $("#pp").onclick = guard(async (e) => { const b = e.target.closest("[data-p]"); if (!b) return; PLAN.sel[ds.id] = {}; await setPurpose(ds, { purpose: b.dataset.p, text: $("#ptxt").value }); drawPlan(ds); });
+  $("#pgo").onclick = guard(async () => { if (!$("#ptxt").value.trim()) return toast("Tulis tujuan Anda atau pilih salah satu tombol", true); PLAN.sel[ds.id] = {}; await setPurpose(ds, { text: $("#ptxt").value }); drawPlan(ds); });
+  $("#ptxt").onkeydown = (e) => { if (e.key === "Enter") $("#pgo").click(); };
+  if (pid) run(); else $("#planout").innerHTML = '<p class="muted">Pilih salah satu tujuan di atas untuk melihat grafik yang direkomendasikan.</p>';
+}
+async function askPurposeDialog(ds) {  // dipanggil sekali setelah data baru dimuat
+  if (!ds || ds.kind === "image" && false) return;
+  const purposes = await loadPurposes(), d = $("#dlg");
+  d.innerHTML = `<h3>Data “${esc(ds.name)}” ini untuk apa?</h3><p class="muted">Agar grafik dan rekomendasi langsung sesuai kebutuhan Anda.</p>
+   <div class="form" id="dp">${purposes.map((p) => `<button data-p="${p.id}" title="${esc(p.desc)}">${esc(p.label)}</button>`).join("")}</div>
+   <div class="form" style="margin-top:8px"><label style="flex:1">…atau tulis sendiri<input id="dpt" placeholder="mis. cari penyebab pendapatan turun"></label></div>
+   <div class="row" style="margin-top:10px;justify-content:flex-end"><button id="dps">Lewati</button><button class="primary" id="dpg">Lanjut</button></div>`;
+  d.showModal();
+  const done = guard(async (body) => { await setPurpose(ds, body); d.close(); PLAN.sel[ds.id] = {}; S.tab = "charts"; renderSide(); renderMain(); });
+  $("#dp").onclick = (e) => { const b = e.target.closest("[data-p]"); if (b) done({ purpose: b.dataset.p, text: $("#dpt").value }); };
+  $("#dpg").onclick = () => { if ($("#dpt").value.trim()) done({ text: $("#dpt").value }); else toast("Pilih tujuan atau tulis sendiri", true); };
+  $("#dps").onclick = () => d.close();
+  $("#dpt").onkeydown = (e) => { if (e.key === "Enter") $("#dpg").click(); };
+}
+
 /* ------------------------------------------------------------------ CHARTS */
 async function viewCharts(ds) {
   const cols = ds.columns, opt = (none) => (none ? '<option value="">—</option>' : "") + cols.map((c) => `<option>${esc(c)}</option>`).join("");
   const types = S.health.chart_types, aggs = S.health.aggs;
-  view().innerHTML = `<div class="card"><h3 style="margin-top:0">🔎 Rekomendasi otomatis</h3>
+  view().innerHTML = `<div id="plan"></div><div class="card"><h3 style="margin-top:0">🔎 Rekomendasi otomatis</h3>
    <p class="muted">Punya masalah? Ketik di bawah. Belum tahu masalahnya? Biarkan kosong dan biarkan aplikasi mencari pola/masalah dari data.</p>
    <div class="form"><label style="flex:1;min-width:260px">Masalah / pertanyaan (opsional)<input id="goal" placeholder="mis. bagaimana tren pendapatan? atau: bandingkan pendapatan per wilayah"></label><button class="primary" id="rec">Buat rekomendasi</button></div></div>
    <div id="recout"></div>
@@ -232,6 +284,7 @@ async function viewCharts(ds) {
    <label>Jenis<select id="b-t">${types.map((t) => `<option>${t}</option>`).join("")}</select></label>
    <label>X<select id="b-x">${opt(true)}</select></label><label>Y<select id="b-y">${opt(true)}</select></label><label>Warna (scatter)<select id="b-c">${opt(true)}</select></label>
    <label>Agregasi<select id="b-a">${aggs.map((a) => `<option>${a}</option>`).join("")}</select></label><button class="primary" id="b-go">Gambar</button></div></div><div id="bout"></div>`;
+  drawPlan(ds);
   $("#rec").onclick = guard(async () => {
     $("#recout").innerHTML = '<p class="muted spin">Menganalisis…</p>';
     const r = await api(`/datasets/${ds.id}/recommend`, { json: { goal: $("#goal").value } });
@@ -247,7 +300,7 @@ async function viewCharts(ds) {
 }
 
 /* ---------------------------------------------------------------------- ML */
-const ML = { cat: null, engine: "insights" };
+const ML = { cat: null, engine: "insights", preset: null };
 async function viewMl(ds) {
   if (!ML.cat) ML.cat = (await api("/ml/catalog")).engines;
   const eng = () => ML.cat.find((e) => e.id === ML.engine) || ML.cat[0];
@@ -297,6 +350,7 @@ async function viewMl(ds) {
     try { render(await api("/ml/run", { json: { engine: ML.engine, dataset_id: ds.id, params: collect() } })); } catch (e) { $("#ml-out").innerHTML = ""; throw e; }
   });
   form();
+  if (ML.preset) { Object.entries(ML.preset).forEach(([k, v]) => { const el = $(`#mp-${k}`); if (el && v != null) { if (el.multiple) [...el.options].forEach((o) => { o.selected = [].concat(v).includes(o.value); }); else el.value = v; } }); ML.preset = null; }
 }
 
 /* --------------------------------------------------------------------- ASK */

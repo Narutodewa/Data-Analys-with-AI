@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import __version__, ai, cleaning, eda, ingest, ml, recommend, tables
+from . import chartplan, __version__, ai, cleaning, eda, ingest, ml, recommend, tables
 from .ml import joins as ml_joins
 from .charts import CHART_TYPES, AGGS, auto_charts, build_chart
 from .store import Dataset, store
@@ -443,3 +443,37 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
+
+# ---------------------------------------------------------- tujuan & rencana grafik
+class PurposeIn(BaseModel):
+    purpose: str | None = None
+    text: str | None = None
+
+
+@app.get("/api/purposes")
+def purposes():
+    return {"purposes": [{"id": k, **v} for k, v in chartplan.PURPOSES.items()]}
+
+
+@app.post("/api/datasets/{ds_id}/purpose")
+def set_purpose(ds_id: str, body: PurposeIn):
+    ds = _ds(ds_id)
+    pid = body.purpose if body.purpose in chartplan.PURPOSES else chartplan.guess_purpose(body.text)
+    ds.meta["purpose"] = {"id": pid, "text": (body.text or "").strip()[:300]}
+    return {"purpose": ds.meta["purpose"], "dataset": ds.summary()}
+
+
+class PlanIn(BaseModel):
+    purpose: str | None = None
+    measure: str | None = None
+    group: str | None = None
+    date: str | None = None
+    target: str | None = None
+
+
+@app.post("/api/datasets/{ds_id}/chart-plan")
+def chart_plan(ds_id: str, body: PlanIn):
+    ds = _ds(ds_id)
+    pid = body.purpose or (ds.meta.get("purpose") or {}).get("id") or "overview"
+    return chartplan.plan(ds.df, pid, body.measure, body.group, body.date, body.target)
+
