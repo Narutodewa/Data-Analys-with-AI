@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analis Data AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Tata letak: sidebar dataset di kiri, area kerja bertab di kanan; di layar sempit menumpuk. */
+:root{--bg:#f4f5f7;--card:#fff;--ink:#14171f;--ink2:#5a6170;--line:#dfe2e8;--accent:#2f5fd0;--accent-ink:#fff;--bad:#b3392b;--warn:#a96a0a;--ok:#1b7a4b;
+ --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12141a;--card:#1a1d26;--ink:#eceef3;--ink2:#a4abbb;--line:#2d3240;--accent:#6c95ff;--accent-ink:#0b0e16;--bad:#ff8272;--warn:#e3ab4d;--ok:#52c88c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12141a;--card:#1a1d26;--ink:#eceef3;--ink2:#a4abbb;--line:#2d3240;--accent:#6c95ff;--accent-ink:#0b0e16;--bad:#ff8272;--warn:#e3ab4d;--ok:#52c88c}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{display:flex;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans)}
+aside{width:272px;flex:none;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--card);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;overflow:auto}
+aside h1{font-size:17px;margin:0;font-weight:600;text-wrap:balance}
+aside h1 span{color:var(--accent)}
+h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin:6px 0 0;font-weight:600}
+.grow{flex:1}
+#drop{border:1.5px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--ink2);cursor:pointer}
+#drop:hover,#drop.over,#drop:focus-visible{border-color:var(--accent);outline:none;color:var(--ink)}
+#drop small{display:block;margin-top:4px;font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 11px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.rec{border-color:var(--accent);font-weight:500}
+button.sm{padding:2px 8px;font-size:12px}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 9px}
+textarea{width:100%;font-family:var(--mono);font-size:12px}
+#dsl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+#dsl li{display:flex;justify-content:space-between;gap:6px;padding:7px 9px;border-radius:7px;border:1px solid transparent;cursor:pointer}
+#dsl li:hover{background:var(--bg)}#dsl li.on{border-color:var(--accent);background:var(--bg)}
+#dsl small{display:block;color:var(--ink2)}#dsl .x{border:0;background:none;color:var(--ink2);padding:0 4px}
+.chip{font-size:12px;color:var(--ink2)}.chip b{color:var(--ok)}
+main{flex:1;min-width:0;padding:20px 24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 6px;font-size:15px;font-weight:600}
+#head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+#head h2{font-size:20px;text-transform:none;letter-spacing:0;color:var(--ink);margin:0}
+#head small{color:var(--ink2)}
+#tabs{margin:12px 0 16px}
+.steps{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap}
+.steps .arr{align-self:center;color:var(--ink2);font-size:18px}
+.step{flex:1;min-width:160px;text-align:left;padding:10px 14px;border-radius:10px;display:flex;flex-direction:column;gap:2px}
+.step small{color:var(--ink2);font-size:12px}
+.step.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card));box-shadow:inset 0 -3px 0 var(--accent)}
+.subrow{display:flex;gap:2px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-top:10px;min-height:40px}
+.subrow>button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--ink2);padding:8px 13px}
+.subrow>button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.adv{position:relative}.adv summary{cursor:pointer;color:var(--ink2);padding:6px 10px;list-style:none;font-size:13px;border:1px solid var(--line);border-radius:7px}
+.adv summary::-webkit-details-marker{display:none}
+.adv[open]>div{position:absolute;right:0;top:calc(100% + 4px);z-index:5;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:2px;min-width:230px;box-shadow:0 6px 20px #0003}
+.adv[open]>div button{text-align:left;border:0}
+#stepnav{display:flex;justify-content:space-between;gap:8px;margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+textarea.prose{font-family:var(--sans);font-size:14px}
+.studio{display:grid;grid-template-columns:230px minmax(0,1fr) 270px;gap:16px;align-items:start}
+@media(max-width:1180px){.studio{grid-template-columns:230px minmax(0,1fr)}.studio .expl{grid-column:1/-1}}
+@media(max-width:700px){.studio{grid-template-columns:1fr}}
+.ctl label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink2);margin-bottom:10px}
+.ctl select,.ctl input:not([type=checkbox]){width:100%}
+.ctl label.chk{flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--ink)}
+.ctl .lbl{font-size:12px;color:var(--ink2);margin-bottom:4px}
+.sw{display:flex;gap:6px;flex-wrap:wrap}.sw button{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid transparent}.sw button.on{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--card)}
+.form .fld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink2)}
+.pick{position:relative}.pick summary{cursor:pointer;list-style:none;border:1px solid var(--line);border-radius:7px;padding:6px 9px;color:var(--ink);font-size:14px;min-width:190px;background:var(--card)}
+.pick summary::-webkit-details-marker{display:none}
+.pick[open]>div{position:absolute;z-index:6;top:calc(100% + 4px);left:0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:260px;overflow:auto;min-width:230px;box-shadow:0 6px 20px #0003}
+.pick label.chk{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink);padding:2px 0}
+.mlhow{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}.mlhow div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}.mlhow b{display:block;margin-bottom:2px}
+.mlnote{border-left:4px solid var(--warn);padding:6px 10px;margin:8px 0;background:var(--bg);border-radius:0 8px 8px 0}
+.expl{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.expl h4{margin:0 0 6px;font-size:14px}.expl ul{margin:0 0 8px;padding-left:18px}.expl li{margin-bottom:6px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:21px;font-variant-numeric:tabular-nums}.stat span{font-size:12px;color:var(--ink2)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:14px}
+.tw{overflow:auto;max-height:540px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+th{position:sticky;top:0;background:var(--card);cursor:pointer;user-select:none;z-index:1}
+td.n{text-align:right;font-variant-numeric:tabular-nums}td.nul{color:var(--ink2);font-style:italic}td.rn{color:var(--ink2);font-family:var(--mono);font-size:12px}
+td input{width:100%;min-width:80px;padding:2px 4px;border-color:var(--accent)}
+.tb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.issue{border-left:4px solid var(--line)}.issue.high{border-left-color:var(--bad)}.issue.medium{border-left-color:var(--warn)}.issue.low{border-left-color:var(--accent)}
+.issue p{margin:2px 0 8px;color:var(--ink2)}
+.tag{display:inline-block;font-size:11px;padding:0 7px;border-radius:10px;border:1px solid var(--line);color:var(--ink2);margin-left:6px;font-weight:400}
+.chips span{display:inline-block;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 7px;margin:2px 4px 2px 0;font-family:var(--mono)}
+.form{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink2)}
+.msg{padding:10px 14px;border-radius:10px;margin:8px 0;white-space:pre-wrap}
+.msg.u{background:color-mix(in srgb,var(--accent) 14%,transparent);margin-left:10%}.msg.a{background:var(--card);border:1px solid var(--line)}
+.ins{padding:8px 0;border-bottom:1px solid var(--line)}.ins:last-child{border:0}.ins small{display:block;color:var(--ink2)}
+.muted{color:var(--ink2)}.why{margin:0 0 4px;font-size:12px;color:var(--ink2)}
+.thumb{width:44px;height:44px;object-fit:cover;border-radius:5px;display:block}
+.bar{height:6px;min-width:60px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+code{font-family:var(--mono);font-size:12px;background:var(--bg);padding:0 4px;border-radius:4px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:18px;width:min(560px,92vw)}
+dialog::backdrop{background:#0008}
+#toast{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:9}
+#toast div{background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;max-width:360px}#toast div.err{background:var(--bad);color:#fff}
+@media(max-width:820px){body{flex-direction:column}aside{width:auto;height:auto;position:static;border-right:0;border-bottom:1px solid var(--line)}main{padding:16px}}
+.big{font-size:16px;line-height:1.6;margin:0 0 8px}.gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}.gc{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg)}.gc h4{margin:0 0 4px;font-size:15px;font-family:var(--mono);font-weight:500;word-break:break-word}.gc p{margin:6px 0 0;font-size:13px}.pill{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--ink);font-weight:500}.ok{color:var(--ok)}.warnt{color:var(--warn)}.gl dt{font-weight:600;margin-top:8px}.gl dd{margin:2px 0 0;color:var(--ink2)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script src="/static/vendor/plotly.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+<aside>
+  <h1>Analis Data <span>AI</span></h1>
+  <div id="drop" tabindex="0" role="button" aria-label="Pilih file data">
+    <b>Tarik file ke sini</b> atau klik
+    <small>CSV · TSV · TXT · JSON · Excel · SQL · SQLite · Parquet · ZIP · Gambar</small>
+    <input id="file" type="file" multiple hidden accept=".csv,.tsv,.txt,.json,.jsonl,.ndjson,.xlsx,.xls,.sql,.db,.sqlite,.sqlite3,.parquet,.zip,image/*">
+  </div>
+  <div class="row"><button id="b-paste">Tempel data</button><button id="b-sample" class="primary">Data contoh</button></div><div class="row"><button id="b-folder" title="Pilih satu folder (mis. folder gambar)">Unggah folder</button><input id="dirin" type="file" webkitdirectory multiple hidden></div>
+  <h2>Dataset</h2>
+  <ul id="dsl"></ul>
+  <div class="grow"></div>
+  <div class="chip" id="aichip"></div>
+</aside>
+<main>
+  <div id="empty" class="card"><h3>Mulai dengan memasukkan data</h3>
+    <p>Aplikasi ini membantu kamu <b>memahami isi sebuah data</b>: data itu tentang apa, kolom apa saja yang ada, dan apa arti tiap kolom. Tidak perlu paham statistik.</p><p class="muted"><b>Data</b> di sini adalah tabel seperti Excel: tiap <b>baris</b> adalah satu catatan (misalnya satu penjualan), tiap <b>kolom</b> adalah satu keterangan (misalnya tanggal atau harga).</p><p class="muted">Mulai: klik <b>Data contoh</b> di kiri untuk mencoba (data penjualan 304 baris), atau tarik file milikmu (CSV, Excel, JSON) ke kolom kiri, atau klik <b>Tempel data</b>. Setelah itu ikuti 3 langkah: <b>1. Data</b> (kenali dan rapikan), <b>2. Grafik</b> (temukan pola), <b>3. Cerita</b> (susun penjelasan untuk orang lain).</p>
+    <p class="muted">Data dibaca dan ditampilkan di browser. Tombol <b>Analitik ML</b> dan <b>Minta AI…</b> mengirim data atau ringkasannya ke server Python di komputermu sendiri; server meneruskan ringkasan ke LLM hanya bila kamu mengaturnya (⚙ di kiri bawah).</p></div>
+  <div id="work" hidden>
+    <div id="head"></div><div id="tabs"></div><section id="view"></section><div id="stepnav"></div>
+  </div>
+</main>
+<dialog id="dlg"></dialog>
+<div id="toast" aria-live="polite"></div>
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const PAL=["#4f7cff","#f59e0b","#10b981","#ef4444","#8b5cf6","#06b6d4","#ec4899","#84cc16"];
+const NA=new Set(["","na","n/a","nan","null","none","-","--","?"]);
+const D={list:[],cur:null,tab:"data",q:"",sort:null,desc:false,page:0,chat:[]};
+let sampleFn=null,saveFn=null,uid=1,SERVER={ok:false,ai:null,engines:[]};
+const ds=()=>D.list.find(d=>d.id===D.cur);
+const toast=(m,e)=>{const d=document.createElement("div");d.textContent=m;if(e)d.className="err";$("#toast").append(d);setTimeout(()=>d.remove(),e?7000:3200)};
+const fmt=v=>typeof v==="number"?(Number.isInteger(v)?v.toLocaleString("id-ID"):v.toLocaleString("id-ID",{maximumFractionDigits:4})):v;
+const isNull=v=>v===null||v===undefined||v==="";
+
+/* ---------- statistik ---------- */
+const nums=a=>a.filter(v=>typeof v==="number"&&isFinite(v));
+const sum=a=>a.reduce((s,v)=>s+v,0), mean=a=>a.length?sum(a)/a.length:NaN;
+const quant=(s,p)=>{if(!s.length)return NaN;const i=(s.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo)};
+const sorted=a=>[...a].sort((x,y)=>x-y), median=a=>quant(sorted(a),.5);
+const std=a=>{if(a.length<2)return 0;const m=mean(a);return Math.sqrt(sum(a.map(v=>(v-m)**2))/(a.length-1))};
+const skew=a=>{if(a.length<3)return 0;const m=mean(a),s=std(a);return s?a.length/((a.length-1)*(a.length-2))*sum(a.map(v=>((v-m)/s)**3)):0};
+const corr=(x,y)=>{const n=x.length;if(n<3)return NaN;const mx=mean(x),my=mean(y);let a=0,b=0,c=0;for(let i=0;i<n;i++){a+=(x[i]-mx)*(y[i]-my);b+=(x[i]-mx)**2;c+=(y[i]-my)**2}return b&&c?a/Math.sqrt(b*c):NaN};
+const iqrB=a=>{const s=sorted(a),q1=quant(s,.25),q3=quant(s,.75),i=q3-q1;return[q1-1.5*i,q3+1.5*i]};
+const AGG={sum,mean,median,min:a=>Math.min(...a),max:a=>Math.max(...a),count:a=>a.length,nunique:a=>new Set(a).size};
+
+/* ---------- parsing ---------- */
+const STRICT=/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/;
+function coerce(t){if(t===null||t===undefined)return null;const s=String(t);if(NA.has(s.trim().toLowerCase()))return null;const k=s.trim();return STRICT.test(k)?Number(k):s}
+function parseDelimited(text){
+  const lines=text.split(/\r?\n/).filter(l=>l.trim()).slice(0,30);
+  let best=null,score=0;
+  for(const d of [",",";","\t","|"]){const c=lines.map(l=>l.split(d).length);const m=c[0];if(m>1&&c.every(x=>x===m)&&m>score){best=d;score=m}}
+  if(!best){const c=[",",";","\t","|"].map(d=>[d,lines.map(l=>l.split(d).length)]).filter(([d,c])=>c[0]>1).sort((a,b)=>b[1][0]-a[1][0])[0];best=c?c[0]:null}
+  if(!best)return null;
+  const rows=[];let row=[],f="",q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"')q=true;else if(ch===best){row.push(f);f=""}
+    else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&text[i+1]==="\n")i++;row.push(f);f="";if(row.some(x=>x!==""))rows.push(row);row=[]}
+    else f+=ch}
+  row.push(f);if(row.some(x=>x!==""))rows.push(row);
+  if(rows.length<2)return null;
+  return tidy(rows[0],rows.slice(1).map(r=>r.map(coerce)));
+}
+function tidy(head,rows){
+  const seen={};const cols=head.map((h,i)=>{let n=String(h??"").trim()||`kolom_${i+1}`;if(seen[n]!==undefined){seen[n]++;n+=`_${seen[n]}`}else seen[n]=0;return n});
+  return{cols,rows:rows.map(r=>{const o={};cols.forEach((c,i)=>o[c]=r[i]===undefined?null:r[i]);return o})};
+}
+function flat(o,p,out){for(const[k,v]of Object.entries(o)){const key=p?`${p}.${k}`:k;if(v&&typeof v==="object"&&!Array.isArray(v))flat(v,key,out);else out[key]=Array.isArray(v)?JSON.stringify(v):v}return out}
+function parseJson(text,jsonl){
+  let docs;
+  if(jsonl||(text.trim().startsWith("{")&&/\n\s*\{/.test(text)&&!text.trim().startsWith("["))){docs=text.split(/\r?\n/).filter(l=>l.trim()).map(l=>JSON.parse(l))}
+  else{let o=JSON.parse(text);if(Array.isArray(o))docs=o;else{const L=Object.values(o).filter(v=>Array.isArray(v)&&v.length&&v.every(x=>x&&typeof x==="object"));docs=L.length===1?L[0]:[o]}}
+  if(!docs.length)throw new Error("JSON kosong.");
+  if(!docs.every(d=>d&&typeof d==="object"&&!Array.isArray(d)))return tidy(["value"],docs.map(v=>[v]));
+  const fl=docs.map(d=>flat(d,"",{})),cols=[];fl.forEach(d=>Object.keys(d).forEach(k=>{if(!cols.includes(k))cols.push(k)}));
+  const cov=cols.map(c=>({field:c,pct:Math.round(1000*fl.filter(d=>c in d&&!isNull(d[c])).length/fl.length)/10}));
+  const r=tidy(cols,fl.map(d=>cols.map(c=>d[c]===undefined?null:(typeof d[c]==="string"?coerce(d[c]):d[c]))));
+  r.nosql=cov.some(x=>x.pct<100)||cols.some(c=>c.includes("."));r.schema=cov;return r;
+}
+function mk(name,r,kind="table",extra={}){const rows=r.rows.map((o,i)=>({_id:i,...o}));return{id:uid++,name,kind,cols:r.cols,rows,orig:JSON.stringify(rows),hist:[],ignored:new Set(),meta:{schema:r.schema,note:extra.note},thumbs:extra.thumbs||{}}}
+function textDs(name,text){const lines=text.split(/\r?\n/);return mk(name,{cols:["line_no","text","n_chars","n_words"],rows:lines.map((l,i)=>({line_no:i+1,text:l,n_chars:l.length,n_words:l.trim()?l.trim().split(/\s+/).length:0}))},"text",{note:"Teks bebas dipecah per baris."})}
+function fromText(name,text){
+  const t=text.trim();if(!t)throw new Error("Teks kosong.");
+  if(t[0]==="["||t[0]==="{"){try{const r=parseJson(t,false);return mk(name,r,r.nosql?"nosql":"table",{note:r.nosql?"Dokumen di-flatten: field bersarang jadi kolom 'a.b'.":""})}catch(e){if(!/\n/.test(t))throw new Error("JSON tidak valid: "+e.message)}}
+  const r=parseDelimited(text);return r?mk(name,r):textDs(name,text);
+}
+async function readFiles(files){
+  const imgs=[],out=[];
+  for(const f of files){
+    const ext=(f.name.split(".").pop()||"").toLowerCase();
+    try{
+      if(f.type.startsWith("image/")){imgs.push(f);continue}
+      if(["xlsx","xls"].includes(ext)){
+        if(!window.XLSX){if(!SERVER.ok)throw new Error("Pustaka Excel belum termuat. Periksa koneksi lalu coba lagi.");out.push(...await serverIngest([f]));continue}
+        const wb=XLSX.read(await f.arrayBuffer());
+        for(const sn of wb.SheetNames){const aoa=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:null,raw:true});if(aoa.length<2)continue;
+          const r=tidy(aoa[0],aoa.slice(1).map(r=>r.map(v=>typeof v==="string"?coerce(v):(v instanceof Date?v.toISOString().slice(0,10):v))));
+          out.push(mk(wb.SheetNames.length>1?`${f.name} [${sn}]`:f.name,r))}
+        continue}
+      const text=await f.text();
+      if(ext==="json"||ext==="jsonl"||ext==="ndjson"){const r=parseJson(text,ext!=="json");out.push(mk(f.name,r,r.nosql?"nosql":"table",{note:r.nosql?"Dokumen di-flatten: field bersarang jadi kolom 'a.b'.":""}))}
+      else if(["sql","db","sqlite","sqlite3","parquet","zip"].includes(ext)){if(!SERVER.ok)throw new Error(`Format .${ext} butuh server Python (python run.py).`);out.push(...await serverIngest([f]))}
+      else{const r=parseDelimited(text);out.push(r?mk(f.name,r):textDs(f.name,text))}
+    }catch(e){toast(`${f.name}: ${e.message}`,true)}
+  }
+  if(imgs.length)try{out.push(await imageDs(imgs))}catch(e){toast(e.message,true)}
+  return out;
+}
+async function imageDs(files){
+  const rows=[],thumbs={};
+  for(const f of files){
+    const url=URL.createObjectURL(f);
+    try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("rusak"));i.src=url});
+      const w=img.naturalWidth,h=img.naturalHeight,sc=Math.min(1,256/Math.max(w,h)),cw=Math.max(3,Math.round(w*sc)),ch=Math.max(3,Math.round(h*sc));
+      const cv=document.createElement("canvas");cv.width=cw;cv.height=ch;const cx=cv.getContext("2d",{willReadFrequently:true});cx.drawImage(img,0,0,cw,ch);
+      const px=cx.getImageData(0,0,cw,ch).data,g=new Float32Array(cw*ch);let r=0,gg=0,b=0;
+      for(let i=0,j=0;i<px.length;i+=4,j++){r+=px[i];gg+=px[i+1];b+=px[i+2];g[j]=.299*px[i]+.587*px[i+1]+.114*px[i+2]}
+      const n=cw*ch,br=mean([...g]),ct=std([...g]);let lap=[];
+      for(let y=1;y<ch-1;y++)for(let x=1;x<cw-1;x++){const k=y*cw+x;lap.push(-4*g[k]+g[k-1]+g[k+1]+g[k-cw]+g[k+cw])}
+      const lm=mean(lap),sharp=lap.reduce((s,v)=>s+(v-lm)**2,0)/Math.max(1,lap.length);
+      const t=document.createElement("canvas");const ts=Math.min(1,96/Math.max(cw,ch));t.width=Math.max(1,Math.round(cw*ts));t.height=Math.max(1,Math.round(ch*ts));t.getContext("2d").drawImage(cv,0,0,t.width,t.height);
+      thumbs[f.name]=t.toDataURL("image/jpeg",.7);
+      const R=Math.round(r/n),G=Math.round(gg/n),B=Math.round(b/n);
+      rows.push({filename:f.name,width:w,height:h,aspect_ratio:+(w/h).toFixed(3),size_kb:+(f.size/1024).toFixed(1),mean_r:R,mean_g:G,mean_b:B,brightness:+br.toFixed(1),contrast:+ct.toFixed(1),sharpness:+sharp.toFixed(1),rata_rata_warna:"#"+[R,G,B].map(v=>v.toString(16).padStart(2,"0")).join("")});
+    }catch{toast(`${f.name}: gambar tidak bisa dibaca`,true)}finally{URL.revokeObjectURL(url)}
+  }
+  if(!rows.length)throw new Error("Tidak ada gambar yang terbaca.");
+  return mk(files.length>1?`Kumpulan gambar (${rows.length})`:files[0].name,{cols:Object.keys(rows[0]),rows},"image",{thumbs,note:"Setiap baris satu gambar; kolom berisi fitur visual."});
+}
+
+/* ---------- jenis kolom ---------- */
+const CUR=/[\s$€£%]|Rp\.?|IDR|USD/g;
+function cleanNum(v){if(typeof v==="number")return v;if(typeof v!=="string")return NaN;const t=v.replace(CUR,"").replace(/,/g,"");return t&&/^-?\d*\.?\d+([eE][+-]?\d+)?$/.test(t)?Number(t):NaN}
+const DATE=/^\d{4}[-/]\d{1,2}[-/]\d{1,2}|^\d{1,2}[-/]\d{1,2}[-/]\d{2,4}/;
+const toDate=v=>{const t=Date.parse(typeof v==="string"&&/^\d{1,2}\/\d{1,2}\/\d{4}/.test(v)?v.split("/").reverse().join("-"):v);return isNaN(t)?null:t};
+function colInfo(d,c){
+  const vals=d.rows.map(r=>r[c]),nn=vals.filter(v=>!isNull(v)),n=nn.length;
+  const info={name:c,n,missing:vals.length-n,nn};
+  if(!n){info.kind="categorical";return info}
+  const nm=nn.filter(v=>typeof v==="number").length,cl=nn.filter(v=>isFinite(cleanNum(v))).length;
+  if(cl/n>=.8){info.kind=new Set(nn.filter(v=>typeof v==="number")).size<=2&&nn.every(v=>v===0||v===1)?"boolean":"numeric";info.strs=nn.length-nm;return info}
+  if(nn.every(v=>typeof v==="string")&&nn.slice(0,200).filter(v=>DATE.test(v)&&toDate(v)!==null).length/Math.min(n,200)>=.9){info.kind="datetime";return info}
+  const u=new Set(nn.map(String)).size;info.unique=u;info.kind=u<=50||u/n<=.5?"categorical":"text";return info;
+}
+const kindOf=(d,c)=>colInfo(d,c).kind;
+const numVals=(d,c)=>nums(d.rows.map(r=>r[c]));
+
+/* ---------- deteksi masalah ---------- */
+function detect(d){
+  const out=[],N=d.rows.length;if(!N)return out;
+  const sig=r=>JSON.stringify(d.cols.map(c=>r[c])),seen=new Set(),dup=[];
+  d.rows.forEach(r=>{const s=sig(r);seen.has(s)?dup.push(r._id):seen.add(s)});
+  if(dup.length)out.push({id:"duplicates",type:"dup",col:null,sev:"medium",title:`${dup.length} baris duplikat`,detail:"Baris identik dengan baris sebelumnya. Duplikat menggandakan hitungan dan merusak rata-rata.",rows:dup,stats:{},acts:[["drop","Hapus duplikat (simpan yang pertama)"],["keep","Biarkan"]],rec:"drop"});
+  for(const c of d.cols){
+    const I=colInfo(d,c),miss=d.rows.filter(r=>isNull(r[c])).map(r=>r._id);
+    if(miss.length){
+      const pct=100*miss.length/N,num=I.kind==="numeric",nv=num?nums(I.nn.map(cleanNum)):[],stats={};
+      const acts=[["drop",`Hapus ${miss.length} baris`]];
+      if(num&&nv.length){stats.rata_rata=+mean(nv).toFixed(4);stats.median=median(nv);acts.push(["mean",`Isi rata-rata (${fmt(stats.rata_rata)})`],["median",`Isi median (${fmt(stats.median)})`])}
+      const freq={};I.nn.forEach(v=>freq[v]=(freq[v]||0)+1);const mode=Object.entries(freq).sort((a,b)=>b[1]-a[1])[0];
+      if(mode){stats.modus=num?Number(mode[0]):mode[0];acts.push(["mode",`Isi modus (${stats.modus})`])}
+      acts.push(["value","Isi nilai tertentu…"],["dropcol","Hapus kolom"],["keep","Biarkan"]);
+      const rec=pct>=60?"dropcol":num&&nv.length?(Math.abs(skew(nv))>1?"median":"mean"):mode?"mode":"keep";
+      out.push({id:"missing:"+c,type:"missing",col:c,sev:pct>=30?"high":pct>=5?"medium":"low",title:`Kolom '${c}': ${miss.length} nilai kosong (${pct.toFixed(1)}%)`,detail:"Pilih: hapus baris, isi dengan statistik, isi manual, atau biarkan.",rows:miss,stats,acts,rec,num});
+    }
+    if(I.kind==="numeric"){
+      const fix=[],bad=[];d.rows.forEach(r=>{const v=r[c];if(typeof v==="string"&&!isNull(v))(isFinite(cleanNum(v))?fix:bad).push(r._id)});
+      if(fix.length||bad.length){
+        const ids=[...fix,...bad];out.push({id:"mixed:"+c,type:"mixed",col:c,sev:bad.length?"high":"medium",title:`Kolom '${c}' seharusnya angka, tapi ${ids.length} nilai bermasalah`,detail:`${fix.length} nilai bisa dibersihkan (simbol mata uang/koma), ${bad.length} bukan angka sama sekali.`,rows:ids,bad,stats:{},acts:[["convert","Ubah ke angka (tak valid → kosong)"],["dropbad",`Hapus baris tak valid (${bad.length})`],["keep","Biarkan"]],rec:"convert"});
+        continue}
+      const v=I.nn.filter(x=>typeof x==="number");
+      if(v.length>=8&&new Set(v).size>5){const[lo,hi]=iqrB(v),o=d.rows.filter(r=>typeof r[c]==="number"&&(r[c]<lo||r[c]>hi)).map(r=>r._id);
+        if(o.length)out.push({id:"out:"+c,type:"out",col:c,sev:o.length/N>.02?"medium":"low",title:`Kolom '${c}': ${o.length} outlier`,detail:`Di luar rentang wajar [${fmt(+lo.toFixed(3))}, ${fmt(+hi.toFixed(3))}] (metode IQR). Bisa salah input atau kasus ekstrem.`,rows:o,stats:{batas_bawah:+lo.toFixed(3),batas_atas:+hi.toFixed(3),rata_rata:+mean(v).toFixed(3),median:median(v)},lo,hi,acts:[["drop",`Hapus ${o.length} baris`],["clip","Batasi ke rentang wajar"],["median","Ganti dengan median"],["value","Ganti nilai tertentu…"],["keep","Biarkan (valid)"]],rec:"clip"})}
+    }
+    if(I.kind==="categorical"&&I.unique>1){
+      const g={};I.nn.forEach(v=>{const k=String(v).trim().replace(/\s+/g," ").toLowerCase();(g[k]??={})[v]=(g[k][v]||0)+1});
+      const map={};Object.values(g).forEach(m=>{const e=Object.entries(m).sort((a,b)=>b[1]-a[1]);e.slice(1).forEach(([v])=>map[v]=e[0][0])});
+      const ks=Object.keys(map);if(ks.length){const rows=d.rows.filter(r=>r[c]in map).map(r=>r._id);
+        out.push({id:"text:"+c,type:"text",col:c,sev:"low",title:`Kolom '${c}': penulisan tidak konsisten (${rows.length} nilai)`,detail:"Variasi spasi/huruf besar-kecil: "+ks.slice(0,4).map(k=>`'${k}'→'${map[k]}'`).join(", "),rows,map,stats:{},acts:[["norm","Seragamkan (pakai variasi terbanyak)"],["keep","Biarkan"]],rec:"norm"})}
+    }
+    if(N>1&&!miss.length&&new Set(I.nn.map(String)).size===1)out.push({id:"const:"+c,type:"const",col:c,sev:"low",title:`Kolom '${c}' berisi satu nilai saja`,detail:"Tidak membawa informasi untuk analisis.",rows:[],stats:{},acts:[["dropcol","Hapus kolom"],["keep","Biarkan"]],rec:"dropcol"});
+  }
+  const o={high:0,medium:1,low:2};return out.sort((a,b)=>o[a.sev]-o[b.sev]||a.id.localeCompare(b.id)).map(i=>({...i,ignored:d.ignored.has(i.id)}));
+}
+function snap(d,label){d.hist.push({rows:JSON.stringify(d.rows),cols:[...d.cols],ign:[...d.ignored],label});if(d.hist.length>25)d.hist.shift()}
+function undo(d){const h=d.hist.pop();if(!h)return;d.rows=JSON.parse(h.rows);d.cols=h.cols;d.ignored=new Set(h.ign);toast("Dibatalkan: "+h.label)}
+function act(d,issue,a,value){
+  snap(d,`${a}: ${issue.title}`);
+  const ids=new Set(issue.rows),c=issue.col;
+  if(a==="keep"){d.ignored.add(issue.id);return"Dibiarkan; disembunyikan dari daftar."}
+  if(a==="dropcol"){d.cols=d.cols.filter(x=>x!==c);d.rows.forEach(r=>delete r[c]);return`Kolom '${c}' dihapus.`}
+  if(a==="drop"){const n=d.rows.length;d.rows=d.rows.filter(r=>!ids.has(r._id));return`${n-d.rows.length} baris dihapus.`}
+  if(a==="dropbad"){const b=new Set(issue.bad);d.rows=d.rows.filter(r=>!b.has(r._id));return`${b.size} baris dihapus.`}
+  if(["mean","median","mode","value"].includes(a)){
+    let f;if(a==="value"){if(value===null||String(value).trim()==="")throw new Error("Isi nilai pengganti dulu.");f=issue.num||issue.type==="out"?Number(String(value).replace(",",".")):value;if(typeof f==="number"&&isNaN(f))throw new Error(`'${value}' bukan angka, kolom ini numerik.`)}
+    else f=issue.stats[{mean:"rata_rata",median:"median",mode:"modus"}[a]];
+    if(issue.type==="out"&&a==="median"){f=issue.stats.median}
+    d.rows.forEach(r=>{if(ids.has(r._id))r[c]=f});return`${ids.size} nilai diisi dengan ${fmt(f)}.`}
+  if(a==="clip"){d.rows.forEach(r=>{if(ids.has(r._id))r[c]=Math.min(issue.hi,Math.max(issue.lo,r[c]))});return`Nilai '${c}' dibatasi ke rentang wajar.`}
+  if(a==="convert"){d.rows.forEach(r=>{if(!isNull(r[c])){const v=cleanNum(r[c]);r[c]=isFinite(v)?v:null}});return`Kolom '${c}' diubah menjadi angka.`}
+  if(a==="norm"){d.rows.forEach(r=>{if(r[c]in issue.map)r[c]=issue.map[r[c]]});return`${Object.keys(issue.map).length} variasi diseragamkan.`}
+  throw new Error("Aksi tidak dikenal.");
+}
+function autoClean(d){const m=[];for(let i=0;i<40;i++){const t=detect(d).find(x=>!x.ignored&&x.rec!=="keep");if(!t)break;try{m.push(act(d,t,t.rec))}catch{d.ignored.add(t.id)}}return m}
+
+/* ---------- grafik ---------- */
+function layout(title,xt,yt,x={}){const cs=getComputedStyle(document.body);return{title:{text:title,font:{size:14}},xaxis:{title:xt,gridcolor:cs.getPropertyValue("--line"),automargin:true},yaxis:{title:yt,gridcolor:cs.getPropertyValue("--line"),automargin:true},margin:{l:55,r:20,t:44,b:50},colorway:PAL,paper_bgcolor:"rgba(0,0,0,0)",plot_bgcolor:"rgba(0,0,0,0)",font:{color:cs.getPropertyValue("--ink").trim(),size:12},legend:{orientation:"h",y:-.2},...x}}
+function groupAgg(d,x,y,agg){
+  const g=new Map();d.rows.forEach(r=>{const k=r[x];if(isNull(k))return;const v=(!y||agg==="count")?1:(agg==="nunique"?r[y]:cleanNum(r[y]));if(!y||agg==="count"||agg==="nunique"?!isNull(v):isFinite(v)){if(!g.has(String(k)))g.set(String(k),[]);g.get(String(k)).push(v)}});
+  if(y&&agg!=="count"&&agg!=="nunique"&&kindOf(d,y)!=="numeric")throw new Error(`Kolom '${y}' bukan numerik; pilih agregasi 'count'.`);
+  return[...g].map(([k,a])=>[k,(!y||agg==="count")?a.length:AGG[agg](a)]);
+}
+function buildChart(d,s){
+  const{type:t,x,y,color}=s,agg=s.agg||"sum";
+  for(const c of[x,y,color])if(c&&!d.cols.includes(c))throw new Error(`Kolom '${c}' tidak ditemukan.`);
+  const need=(c,m)=>{if(!c)throw new Error(m)};
+  let data,lay;
+  if(t==="histogram"){need(x,"Histogram butuh kolom X.");
+    if(kindOf(d,x)==="numeric"){data=[{type:"histogram",x:numVals(d,x),marker:{color:PAL[0]}}];lay=layout(s.title||`Distribusi ${x}`,x,"jumlah")}
+    else{const g=groupAgg(d,x,null,"count").sort((a,b)=>b[1]-a[1]).slice(0,25);data=[{type:"bar",x:g.map(a=>a[0]),y:g.map(a=>a[1]),marker:{color:PAL[0]}}];lay=layout(s.title||`Frekuensi ${x}`,x,"jumlah")}}
+  else if(t==="bar"){need(x,"Diagram batang butuh kolom X (kategori).");
+    if(kindOf(d,x)==="numeric"&&new Set(d.rows.map(r=>r[x])).size>30)throw new Error(`'${x}' numerik dengan banyak nilai; pakai histogram.`);
+    let g=groupAgg(d,x,y,agg);g=(s.sort==="asc"?g.sort((a,b)=>a[1]-b[1]):s.sort==="label"?g.sort((a,b)=>String(a[0]).localeCompare(String(b[0]),"id",{numeric:true})):g.sort((a,b)=>b[1]-a[1])).slice(0,Math.max(1,Math.min(50,+s.top||20)));const lb=aggLbl(agg,y);
+    data=[{type:"bar",x:g.map(a=>a[0]),y:g.map(a=>a[1]),marker:{color:PAL[0]}}];lay=layout(s.title||`${lb} per ${x}`,x,lb)}
+  else if(t==="line"){need(x,"Garis butuh X.");need(y,"Garis butuh Y.");
+    if(kindOf(d,y)!=="numeric"&&agg!=="count")throw new Error(`Kolom Y '${y}' harus numerik.`);
+    let pts=d.rows.map(r=>[r[x],cleanNum(r[y])]).filter(p=>!isNull(p[0])&&isFinite(p[1]));
+    if(kindOf(d,x)==="datetime"){const ts=pts.map(p=>[toDate(p[0]),p[1]]).filter(p=>p[0]!==null),span=(Math.max(...ts.map(p=>p[0]))-Math.min(...ts.map(p=>p[0])))/864e5;
+      const key=ts_=>{const dt=new Date(ts_);return span<=90?dt.toISOString().slice(0,10):span<=1100?dt.toISOString().slice(0,7)+"-01":dt.getUTCFullYear()+"-01-01"};
+      const m=new Map();ts.forEach(([a,b])=>{const k=key(a);(m.get(k)||m.set(k,[]).get(k)).push(b)});
+      pts=[...m].sort().map(([k,a])=>[k,AGG[agg](a)])}
+    else{const m=new Map();pts.forEach(([a,b])=>(m.get(a)||m.set(a,[]).get(a)).push(b));pts=[...m].sort((a,b)=>a[0]<b[0]?-1:1).map(([k,a])=>[k,AGG[agg](a)])}
+    data=[{type:"scatter",mode:"lines+markers",x:pts.map(p=>p[0]),y:pts.map(p=>p[1]),line:{color:PAL[0]}}];lay=layout(s.title||`${aggLbl(agg,y)} menurut ${x}`,x,aggLbl(agg,y))}
+  else if(t==="scatter"){need(x,"Scatter butuh X.");need(y,"Scatter butuh Y.");
+    const pts=d.rows.map(r=>({x:cleanNum(r[x]),y:cleanNum(r[y]),c:color?r[color]:null})).filter(p=>isFinite(p.x)&&isFinite(p.y));
+    if(color&&kindOf(d,color)!=="numeric"){const gs={};pts.forEach(p=>(gs[p.c]??=[]).push(p));data=Object.entries(gs).slice(0,10).map(([k,a])=>({type:"scattergl",mode:"markers",name:k,x:a.map(p=>p.x),y:a.map(p=>p.y),marker:{size:6,opacity:.7}}))}
+    else data=[{type:"scattergl",mode:"markers",x:pts.map(p=>p.x),y:pts.map(p=>p.y),marker:{size:6,opacity:.7,color:color?pts.map(p=>p.c):PAL[0],...(color?{colorscale:"Viridis",showscale:true}:{})}}];
+    lay=layout(s.title||`${y} vs ${x}`,x,y)}
+  else if(t==="box"){need(y,"Box plot butuh Y numerik.");if(kindOf(d,y)!=="numeric")throw new Error("Box plot butuh Y numerik.");
+    if(x){const gs={};d.rows.forEach(r=>{const v=cleanNum(r[y]);if(!isNull(r[x])&&isFinite(v))(gs[r[x]]??=[]).push(v)});data=Object.entries(gs).slice(0,12).map(([k,a])=>({type:"box",name:k,y:a}))}
+    else data=[{type:"box",name:y,y:numVals(d,y),marker:{color:PAL[0]}}];lay=layout(s.title||(x?`${y} per ${x}`:`Sebaran ${y}`),x,y,{showlegend:false})}
+  else if(t==="pie"){need(x,"Pie butuh kolom X.");let g=groupAgg(d,x,y,agg).filter(a=>a[1]>0).sort((a,b)=>b[1]-a[1]);if(g.length>8)g=[...g.slice(0,7),["Lainnya",sum(g.slice(7).map(a=>a[1]))]];
+    data=[{type:"pie",labels:g.map(a=>a[0]),values:g.map(a=>a[1]),hole:.4}];lay=layout(s.title||`Komposisi ${x}`)}
+  else if(t==="heatmap"){const cs=d.cols.filter(c=>kindOf(d,c)==="numeric").slice(0,25);if(cs.length<2)throw new Error("Heatmap butuh minimal 2 kolom numerik.");
+    const z=cs.map(a=>cs.map(b=>{const p=d.rows.map(r=>[cleanNum(r[a]),cleanNum(r[b])]).filter(q=>isFinite(q[0])&&isFinite(q[1]));return corr(p.map(q=>q[0]),p.map(q=>q[1]))}));
+    data=[{type:"heatmap",z,x:cs,y:cs,zmin:-1,zmax:1,colorscale:"RdBu",reversescale:true}];lay=layout(s.title||"Korelasi antar kolom numerik",null,null,{margin:{l:110,r:20,t:44,b:110}})}
+  else throw new Error(`Jenis diagram '${t}' tidak dikenal.`);
+  if(s.hue&&!(t==="scatter"&&color))data.forEach(tr=>{if(tr.type==="box")tr.marker={color:s.hue};else{if(tr.marker&&typeof tr.marker.color==="string")tr.marker.color=s.hue;if(tr.line)tr.line.color=s.hue}});
+  if(s.labels)data.forEach(tr=>{const L=a=>a.map(v=>fmt(+(+v).toFixed(2)));if(tr.type==="bar"){tr.text=L(tr.y);tr.textposition="outside";tr.cliponaxis=false}else if(tr.type==="pie")tr.textinfo="label+percent";else if(tr.mode==="lines+markers"){tr.mode="lines+markers+text";tr.text=L(tr.y);tr.textposition="top center"}});
+  return{title:lay.title.text,data,layout:lay,spec:s};
+}
+function plotInto(box,c){setTimeout(()=>{if(!window.Plotly){box.innerHTML='<p class="muted">Pustaka grafik belum termuat. Periksa koneksi internet lalu muat ulang.</p>';return}Plotly.newPlot(box,c.data,c.layout,{responsive:true,displaylogo:false})},0)}
+function chartCard(c){const el=document.createElement("div");el.className="card";el.innerHTML=`${c.why?`<p class="why">${esc(c.why)}</p>`:""}<div class="plot" style="min-height:300px"></div>${c.spec?'<div class="row" style="justify-content:flex-end;margin-top:6px"><button class="sm edit" title="Buka di Studio grafik untuk diubah">✏️ Ubah grafik</button><button class="sm pin" title="Simpan grafik ini ke langkah 3: Cerita">📌 Simpan ke Cerita</button></div>':""}`;
+  plotInto(el.querySelector(".plot"),c);
+  const p=el.querySelector(".pin");if(p)p.onclick=()=>{const d=ds();if(!d)return;(d.story||=[]).push({spec:{...c.spec,title:c.title},why:c.why||"",note:""});p.disabled=true;p.textContent="✓ Tersimpan di Cerita";const s3=$('[data-s="s3"] b');if(s3)s3.innerHTML=`3. Cerita <span class="pill">${d.story.length}</span>`;toast(`Disimpan ke Cerita (${d.story.length} grafik)`)};const ed=el.querySelector(".edit");if(ed)ed.onclick=()=>openInStudio(c.spec);return el}
+function tryChart(d,s){try{return buildChart(d,s)}catch{return null}}
+function autoCharts(d){const k={};d.cols.forEach(c=>k[c]=kindOf(d,c));const N=d.cols.filter(c=>k[c]==="numeric"),C=d.cols.filter(c=>k[c]==="categorical"&&new Set(d.rows.map(r=>r[c])).size<=20),T=d.cols.filter(c=>k[c]==="datetime"),o=[];
+  N.slice(0,3).forEach(c=>o.push({type:"histogram",x:c}));C.slice(0,2).forEach(c=>o.push({type:"bar",x:c,agg:"count"}));
+  if(T.length&&N.length)o.push({type:"line",x:T[0],y:N[0],agg:"sum"});if(N.length>=2)o.push({type:"heatmap"});return o.map(s=>tryChart(d,s)).filter(Boolean)}
+
+
+/* ---------- tujuan data & rencana grafik ---------- */
+const PURPOSES=[["overview","Memahami isi data","Gambaran awal: sebaran tiap kolom dan hubungan umum."],["compare","Membandingkan kelompok","Mana kategori tertinggi/terendah."],["trend","Melihat tren waktu","Naik/turun dan pola dari waktu ke waktu."],["relation","Hubungan antar variabel","Kolom mana yang saling berkaitan."],["composition","Komposisi / proporsi","Bagian tiap kategori terhadap total."],["problems","Mencari masalah / anomali","Nilai janggal, kosong, dan sebaran tidak wajar."],["predict","Faktor berpengaruh","Apa yang berkaitan dengan satu kolom target."]];
+const KW=[["trend",["tren","waktu","bulan","tahun","musim","ramal","forecast","naik","turun"]],["predict",["prediksi","faktor","pengaruh","penyebab","target","memprediksi"]],["problems",["masalah","anomali","janggal","aneh","outlier","kotor","kosong","error"]],["compare",["bandingkan","banding","per wilayah","per kategori","tertinggi","terendah","terbaik","terburuk"," vs "]],["composition",["komposisi","proporsi","persentase","pangsa","porsi","share"]],["relation",["hubungan","korelasi","berkaitan","terkait"]]];
+const guessPurpose=t=>{const q=(t||"").toLowerCase();for(const[k,w]of KW)if(w.some(x=>q.includes(x)))return k;return"overview"};
+const MHINT=["pendapatan","revenue","omzet","penjualan","sales","total","amount","nilai","profit","laba","harga","price"];
+function rankOf(a){const o=a.map((v,i)=>[v,i]).sort((x,y)=>x[0]-y[0]),r=new Array(a.length);let i=0;while(i<o.length){let j=i;while(j+1<o.length&&o[j+1][0]===o[i][0])j++;const m=(i+j)/2+1;for(let k=i;k<=j;k++)r[o[k][1]]=m;i=j+1}return r}
+function spear(d,a,b){const p=d.rows.map(r=>[cleanNum(r[a]),cleanNum(r[b])]).filter(q=>isFinite(q[0])&&isFinite(q[1]));if(p.length<5)return NaN;return Math.abs(corr(rankOf(p.map(q=>q[0])),rankOf(p.map(q=>q[1]))))}
+function bestPair(d,N){let best=-1,pr=null;for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const v=spear(d,N[i],N[j]);if(isFinite(v)&&v>best){best=v;pr=[N[i],N[j]]}}return pr}
+function nextSteps(pu,m,g,t,tg){
+  const clean={label:"Bersihkan data dulu",why:"Nilai kosong/pencilan mengubah grafik dan angka.",tab:"clean"};
+  const ask=(label,why,q)=>({label,why,tab:"ask",q});
+  const M={
+    overview:[clean,{label:"Lihat statistik per kolom (EDA)",why:"Ringkasan angka, kosong, dan bentuk sebaran tiap kolom.",tab:"eda"},ask("Minta AI mencari pola","AI menyarankan diagram/kueri dari ringkasan data.","Apa pola atau masalah paling menarik dari data ini?")],
+    compare:[{label:"Hitung pivot",why:"Angka pasti per kelompok untuk laporan.",tab:"pivot"},ask("Tanya mengapa ada beda","Minta penjelasan kelompok tertinggi/terendah.",`Kelompok ${g||"mana"} yang tertinggi untuk ${m||"nilai"} dan apa kemungkinan sebabnya?`),clean],
+    trend:[clean,{label:"Siapkan kolom waktu (menu Lanjutan)",why:"Pastikan tanggal terbaca benar dan buat kolom bulan/tahun.",tab:"tf"},ask("Tanya tentang tren","Penjelasan naik/turun dari angka agregat.",`Bagaimana tren ${m||"nilai"} dari waktu ke waktu dan kapan perubahan terbesar?`)],
+    relation:[{label:"Buat grafik sendiri",why:"Coba pasangan kolom lain di bagian bawah halaman ini.",tab:"charts"},ask("Tanya hubungan antar kolom","Minta penafsiran dan peringatan korelasi vs sebab-akibat.","Kolom mana yang paling berhubungan dan apa batas penafsirannya?")],
+    composition:[{label:"Hitung pivot",why:"Tabel angka dan persentase per kategori.",tab:"pivot"},clean],
+    problems:[{label:"Deteksi anomali dengan AI",why:"Isolation Forest mencari baris janggal dari gabungan banyak kolom.",tab:"ml"},{label:"Tinjau masalah (Langkah 1)",why:"Pilih hapus/isi/biarkan per masalah.",tab:"clean"},ask("Minta saran penanganan","AI menimbang opsi per masalah.","Masalah kualitas data apa yang paling perlu ditangani lebih dulu?")],
+    predict:[{label:"Cari faktor berpengaruh dengan AI",why:"Model belajar menebak target, lalu mengukur kolom mana yang paling membantu.",tab:"ml"},clean,{label:"Tambah kolom turunan (menu Lanjutan)",why:"Fitur seperti bulan, rasio, atau kategori bisa memperjelas pola.",tab:"tf"},ask("Tanya faktor berpengaruh","Pandangan awal faktor terkait target (bukan model).",`Faktor apa yang tampak berkaitan dengan ${tg||"target"}?`)]};
+  return M[pu]}
+function planCharts(d,pu,sel={}){
+  const kinds={};d.cols.forEach(c=>kinds[c]=kindOf(d,c));
+  const N=d.cols.filter(c=>kinds[c]==="numeric"),C=d.cols.filter(c=>kinds[c]==="categorical"&&new Set(d.rows.map(r=>r[c])).size>=2&&new Set(d.rows.map(r=>r[c])).size<=25),T=d.cols.filter(c=>kinds[c]==="datetime");
+  const hint=MHINT.flatMap(h=>N.filter(c=>c.toLowerCase().includes(h)));
+  const pick=(v,o)=>d.cols.includes(v)?v:o[0]||null;
+  const m=pick(sel.measure,[...hint,...N]),g=pick(sel.group,C),t=pick(sel.date,T),tg=pick(sel.target,[...N,...C]);
+  const sp=[],notes=[];
+  if(pu==="overview"){N.slice(0,3).forEach(c=>sp.push([{type:"histogram",x:c},`Histogram melihat bentuk sebaran '${c}' (miring, bergerombol, ada pencilan).`]));C.slice(0,2).forEach(c=>sp.push([{type:"bar",x:c,agg:"count"},`Batang menghitung baris per '${c}' agar kategori dominan terlihat.`]));
+    if(t&&m)sp.push([{type:"line",x:t,y:m,agg:"sum"},`Garis menunjukkan perubahan '${m}' dari waktu ke waktu.`]);if(N.length>=2)sp.push([{type:"heatmap"},"Peta panas korelasi: kolom mana yang berkaitan."])}
+  else if(pu==="compare"){if(!(g&&m))notes.push("Butuh minimal 1 kolom kategori (2–25 nilai) dan 1 kolom angka.");else{
+    sp.push([{type:"bar",x:g,y:m,agg:"sum"},`Total '${m}' per '${g}': membandingkan besaran antar kelompok.`]);sp.push([{type:"bar",x:g,y:m,agg:"mean"},"Rata-rata menghindari bias kelompok yang barisnya lebih banyak; bandingkan dengan total."]);sp.push([{type:"box",x:g,y:m},"Boxplot menunjukkan sebaran dan pencilan tiap kelompok, bukan hanya rata-rata."]);
+    const g2=C.find(c=>c!==g);if(g2)sp.push([{type:"bar",x:g2,y:m,agg:"mean"},`Sudut pandang lain: rata-rata '${m}' per '${g2}'.`])}}
+  else if(pu==="trend"){if(!(t&&m))notes.push("Butuh kolom tanggal/waktu dan kolom angka. Jika tanggal tersimpan sebagai teks, ubah lewat menu Lanjutan › Transformasi.");else{
+    sp.push([{type:"line",x:t,y:m,agg:"sum"},`Garis total '${m}' menurut '${t}' adalah bentuk standar untuk tren.`]);sp.push([{type:"line",x:t,y:m,agg:"mean"},"Rata-rata menunjukkan tren tanpa terpengaruh jumlah transaksi per periode."]);
+    const o=N.find(c=>c!==m);if(o)sp.push([{type:"line",x:t,y:o,agg:"sum"},`Kolom pembanding '${o}': apakah bergerak searah.`])}}
+  else if(pu==="relation"){const pr=bestPair(d,N);if(pr){sp.push([{type:"scatter",x:pr[0],y:pr[1],color:g},`Sebar titik '${pr[0]}' vs '${pr[1]}' (korelasi peringkat tertinggi): bentuk hubungan terlihat langsung.`]);sp.push([{type:"heatmap"},"Peta panas korelasi untuk semua pasangan angka."]);const r=N.find(c=>!pr.includes(c));if(r)sp.push([{type:"scatter",x:pr[0],y:r,color:g},`Pasangan lain: '${pr[0]}' vs '${r}'.`])}else notes.push("Butuh minimal 2 kolom angka.");
+    if(g&&m)sp.push([{type:"box",x:g,y:m},`Apakah '${m}' berbeda antar '${g}'.`])}
+  else if(pu==="composition"){if(g&&m){sp.push([{type:"pie",x:g,y:m,agg:"sum"},`Porsi '${m}' per '${g}'. Efektif bila kategori sedikit (≤6).`]);sp.push([{type:"bar",x:g,y:m,agg:"sum"},"Batang berurutan lebih mudah dibaca untuk banyak kategori."])}else if(C.length)sp.push([{type:"pie",x:C[0],agg:"count"},`Porsi jumlah baris per '${C[0]}'.`]);else notes.push("Butuh kolom kategori.")}
+  else if(pu==="problems"){N.slice(0,3).forEach(c=>sp.push([{type:"box",x:null,y:c},`Boxplot '${c}': titik di luar kumis adalah kandidat pencilan.`]));N.slice(0,2).forEach(c=>sp.push([{type:"histogram",x:c},`Histogram '${c}': ekor panjang atau puncak ganda menandakan campuran data atau salah input.`]));const pr=bestPair(d,N);if(pr)sp.push([{type:"scatter",x:pr[0],y:pr[1]},"Titik yang jauh dari pola adalah anomali kandidat."])}
+  else if(pu==="predict"){if(!tg)notes.push("Pilih kolom target.");else{sp.push([{type:kindOf(d,tg)==="numeric"?"histogram":"bar",x:tg,agg:"count"},`Lihat sebaran target '${tg}' dulu: miring/tidak seimbang memengaruhi analisis.`]);
+    if(kindOf(d,tg)==="numeric"){N.filter(c=>c!==tg).map(c=>[c,spear(d,tg,c)]).filter(x=>isFinite(x[1])).sort((a,b)=>b[1]-a[1]).slice(0,2).forEach(([c])=>sp.push([{type:"scatter",x:c,y:tg,color:g},`'${c}' termasuk kolom berkorelasi tertinggi dengan '${tg}' (indikasi awal, bukan sebab-akibat).`]));if(g)sp.push([{type:"box",x:g,y:tg},`Apakah '${tg}' berbeda antar '${g}'.`])}}}
+  const charts=[];sp.slice(0,8).forEach(([spec,why])=>{try{const c=buildChart(d,spec);c.why=why;charts.push(c)}catch{}});
+  if(!charts.length&&!notes.length)notes.push("Data ini belum cocok untuk tujuan tersebut.");
+  return{pu,label:(PURPOSES.find(p=>p[0]===pu)||[])[1],chosen:{m,g,t,tg},opts:{N,C,T,targets:[...N,...C]},charts,notes,next:nextSteps(pu,m,g,t,tg)}}
+function goStep(st){D.tab=st.tab;if(st.q)D.pre=st.q;render()}
+function drawPlan(d){
+  const box=$("#plan");if(!box)return;const pid=d.meta.purpose?.id||null,ptxt=d.meta.purpose?.text||"";
+  box.innerHTML=`<div class="card"><h3>Data ini untuk apa?</h3><p class="muted">Jawaban Anda menentukan jenis grafik, alasan pemilihannya, dan langkah berikutnya. Bisa diganti kapan saja.</p>
+   <div class="form" id="pp">${PURPOSES.map(p=>`<button data-p="${p[0]}" class="${p[0]===pid?"primary":""}" title="${esc(p[2])}">${esc(p[1])}</button>`).join("")}</div>
+   <div class="form" style="margin-top:8px"><label style="flex:1;min-width:240px">…atau tulis dengan kata sendiri<input id="ptxt" value="${esc(ptxt)}" placeholder="mis. saya ingin tahu kenapa penjualan turun bulan lalu"></label><button id="pgo">Terapkan</button></div><div id="planout" style="margin-top:12px"></div></div>`;
+  const run=()=>{const o=$("#planout"),sel=d.meta.sel||{},r=planCharts(d,pid,sel);
+    const opt=(l,c,n)=>(n?'<option value="">—</option>':"")+l.map(x=>`<option ${x===c?"selected":""}>${esc(x)}</option>`).join("");
+    o.innerHTML=`<h4 style="margin:0 0 6px">Rekomendasi untuk: ${esc(r.label)}</h4><div class="form"><label>Ukuran (angka)<select id="s-m">${opt(r.opts.N,r.chosen.m,1)}</select></label><label>Kelompok<select id="s-g">${opt(r.opts.C,r.chosen.g,1)}</select></label><label>Waktu<select id="s-d">${opt(r.opts.T,r.chosen.t,1)}</select></label>${pid==="predict"?`<label>Target<select id="s-t">${opt(r.opts.targets,r.chosen.tg)}</select></label>`:""}</div>
+     ${r.notes.map(n=>`<div class="ins"><b>ℹ ${esc(n)}</b></div>`).join("")}<div class="grid" id="pg-grid"></div><h4 style="margin:14px 0 6px">Langkah berikutnya yang disarankan</h4><div id="steps"></div>
+     <p class="muted" style="margin-top:8px">Model machine learning (deteksi anomali, segmentasi, faktor berpengaruh) ada di tab <b>Analisis AI</b>.</p>`;
+    $("#pg-grid").append(...r.charts.map(chartCard));
+    $("#steps").innerHTML=r.next.map((n,i)=>`<div class="ins"><button class="${i===0?"primary":""}" data-n="${i}">${i+1}. ${esc(n.label)}</button><small>${esc(n.why)}</small></div>`).join("");
+    $("#steps").onclick=e=>{const b=e.target.closest("[data-n]");if(b)goStep(r.next[+b.dataset.n])};
+    ["m","g","d","t"].forEach(k=>{const el=$("#s-"+k);if(el)el.onchange=()=>{d.meta.sel={measure:$("#s-m").value||null,group:$("#s-g").value||null,date:$("#s-d").value||null,target:$("#s-t")?.value||null};run()}})};
+  $("#pp").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;d.meta.purpose={id:b.dataset.p,text:$("#ptxt").value};d.meta.sel={};drawPlan(d)};
+  $("#pgo").onclick=()=>{const t=$("#ptxt").value.trim();if(!t)return toast("Tulis tujuan Anda atau pilih salah satu tombol",true);d.meta.purpose={id:guessPurpose(t),text:t};d.meta.sel={};drawPlan(d)};
+  $("#ptxt").onkeydown=e=>{if(e.key==="Enter")$("#pgo").click()};
+  if(pid)run();else $("#planout").innerHTML='<p class="muted">Pilih salah satu tujuan di atas untuk melihat grafik yang direkomendasikan.</p>'}
+function askPurpose(d){
+  const g=$("#dlg");g.innerHTML=`<h3 style="margin-top:0">Data “${esc(d.name)}” ini untuk apa?</h3><p class="muted">Agar grafik dan rekomendasi langsung sesuai kebutuhan.</p><div class="form" id="dp">${PURPOSES.map(p=>`<button data-p="${p[0]}" title="${esc(p[2])}">${esc(p[1])}</button>`).join("")}</div>
+   <div class="form" style="margin-top:8px"><label style="flex:1">…atau tulis sendiri<input id="dpt" placeholder="mis. cari penyebab pendapatan turun"></label></div><div class="row" style="margin-top:10px;justify-content:flex-end"><button id="dps">Lewati</button><button class="primary" id="dpg">Lanjut</button></div>`;
+  g.showModal();const done=(id,t)=>{d.meta.purpose={id,text:t};d.meta.sel={};g.close();D.cur=d.id;D.tab="charts";render()};
+  $("#dp").onclick=e=>{const b=e.target.closest("[data-p]");if(b)done(b.dataset.p,$("#dpt").value)};
+  $("#dpg").onclick=()=>{const t=$("#dpt").value.trim();if(t)done(guessPurpose(t),t);else toast("Pilih tujuan atau tulis sendiri",true)};
+  $("#dps").onclick=()=>g.close();$("#dpt").onkeydown=e=>{if(e.key==="Enter")$("#dpg").click()}}
+
+/* ---------- rekomendasi ---------- */
+function insights(d){
+  const out=[],N=d.rows.length,k={};d.cols.forEach(c=>k[c]=kindOf(d,c));
+  const NC=d.cols.filter(c=>k[c]==="numeric"),CC=d.cols.filter(c=>k[c]==="categorical"&&new Set(d.rows.map(r=>r[c])).size<=30&&new Set(d.rows.map(r=>r[c])).size>1),TC=d.cols.filter(c=>k[c]==="datetime");
+  const add=(score,title,detail,spec,kind)=>out.push({score,title,detail,spec,kind});
+  d.cols.forEach(c=>{const m=d.rows.filter(r=>isNull(r[c])).length/N;if(m>=.2)add(.5+m/2,`'${c}' banyak yang kosong (${Math.round(m*100)}%)`,"Analisis yang memakai kolom ini bisa bias. Tinjau di Langkah 1 › Perbaiki masalah.",null,"quality")});
+  const col=c=>numVals(d,c);
+  for(let i=0;i<NC.length;i++)for(let j=i+1;j<NC.length;j++){const p=d.rows.map(r=>[cleanNum(r[NC[i]]),cleanNum(r[NC[j]])]).filter(q=>isFinite(q[0])&&isFinite(q[1])),r=corr(p.map(q=>q[0]),p.map(q=>q[1]));
+    if(Math.abs(r)>=.6)add(Math.abs(r),`'${NC[i]}' dan '${NC[j]}' berkorelasi kuat (r = ${r.toFixed(2)})`,`Keduanya bergerak ${r>0?"searah":"berlawanan arah"}. Korelasi bukan bukti sebab-akibat.`,{type:"scatter",x:NC[i],y:NC[j]})}
+  if(TC.length)NC.slice(0,6).forEach(n=>{const p=d.rows.map(r=>[toDate(r[TC[0]]),cleanNum(r[n])]).filter(q=>q[0]!==null&&isFinite(q[1]));if(p.length>=8){const r=corr(p.map(q=>q[0]),p.map(q=>q[1]));if(Math.abs(r)>=.3)add(.4+Math.abs(r)/2,`'${n}' cenderung ${r>0?"naik":"turun"} seiring waktu (${TC[0]})`,`Korelasi linear terhadap waktu r = ${r.toFixed(2)}.`,{type:"line",x:TC[0],y:n,agg:"mean"})}});
+  CC.slice(0,6).forEach(cc=>NC.slice(0,6).forEach(nc=>{const g={};d.rows.forEach(r=>{const v=cleanNum(r[nc]);if(!isNull(r[cc])&&isFinite(v))(g[r[cc]]??=[]).push(v)});const all=Object.values(g).flat(),gm=mean(all),ss=sum(all.map(v=>(v-gm)**2));
+    const ents=Object.entries(g).filter(([,a])=>a.length>=3);if(all.length<20||ents.length<2||!ss)return;const eta=sum(ents.map(([,a])=>a.length*(mean(a)-gm)**2))/ss;
+    if(eta>=.14){const m=ents.map(([k,a])=>[k,mean(a)]).sort((a,b)=>b[1]-a[1]);add(.3+eta,`'${nc}' berbeda jauh antar '${cc}'`,`Rata-rata tertinggi di '${m[0][0]}' (${fmt(+m[0][1].toFixed(2))}), terendah di '${m.at(-1)[0]}' (${fmt(+m.at(-1)[1].toFixed(2))}). Kategori menjelaskan ±${Math.round(eta*100)}% variasi.`,{type:"bar",x:cc,y:nc,agg:"mean"})}}));
+  NC.forEach(c=>{const v=col(c);if(v.length<8)return;const sk=skew(v);if(Math.abs(sk)>=1)add(.3+Math.min(Math.abs(sk),4)/10,`Distribusi '${c}' ${sk>0?"miring ke kanan":"miring ke kiri"} (skew ${sk.toFixed(1)})`,"Rata-rata bisa menyesatkan; pertimbangkan median atau transformasi log.",{type:"histogram",x:c});
+    const[lo,hi]=iqrB(v),o=v.filter(x=>x<lo||x>hi).length;if(hi>lo&&o/v.length>=.02)add(.35+Math.min(o/v.length,.2),`'${c}' punya ${o} outlier (${Math.round(100*o/v.length)}%)`,"Nilai ekstrem dapat mendominasi rata-rata.",{type:"box",y:c})});
+  CC.forEach(c=>{const f={};d.rows.forEach(r=>{if(!isNull(r[c]))f[r[c]]=(f[r[c]]||0)+1});const e=Object.entries(f).sort((a,b)=>b[1]-a[1]),tot=sum(e.map(a=>a[1]));if(e[0][1]/tot>=.7)add(.3+e[0][1]/tot/4,`'${c}' didominasi '${e[0][0]}' (${Math.round(100*e[0][1]/tot)}%)`,"Data tidak seimbang; perbandingan antar kelompok kecil kurang andal.",{type:"pie",x:c,agg:"count"})});
+  return{list:out.sort((a,b)=>b.score-a.score),NC,CC,TC};
+}
+const INT={trend:["tren","trend","waktu","bulan","tahun","harian","naik","turun","musim","pertumbuhan"],rel:["hubungan","korelasi","pengaruh","berkaitan","faktor","berdampak"],cmp:["bandingkan","perbandingan","per ","antar","tertinggi","terendah","terbaik","terburuk","top","kategori","segmen"],dist:["distribusi","sebaran","persebaran","rentang","outlier","ekstrem"],comp:["komposisi","proporsi","persentase","porsi"]};
+function suggest(d,goal){
+  const I=insights(d);let ins=I.list;const specs=[],g=(goal||"").toLowerCase();
+  if(g){const ment=d.cols.filter(c=>g.replace(/_/g," ").includes(c.toLowerCase().replace(/_/g," "))),it=Object.keys(INT).filter(k=>INT[k].some(w=>g.includes(w)));
+    const mn=ment.filter(c=>I.NC.includes(c)),mn1=(mn.length?mn:I.NC.slice(0,1))[0],mc=(ment.filter(c=>I.CC.includes(c)).concat(I.CC.slice(0,1)))[0],md=(ment.filter(c=>I.TC.includes(c)).concat(I.TC.slice(0,1)))[0];
+    if(it.includes("trend")&&md&&mn1)specs.push([`Tren ${mn1} menurut ${md}`,"Kamu menanyakan perubahan dari waktu ke waktu.",{type:"line",x:md,y:mn1,agg:"sum"}]);
+    if(it.includes("rel"))mn.length>=2?specs.push([`Hubungan ${mn[0]} vs ${mn[1]}`,"Kamu menanyakan hubungan antar variabel.",{type:"scatter",x:mn[0],y:mn[1]}]):I.NC.length>=2&&specs.push(["Peta korelasi","Kamu menanyakan hubungan antar variabel.",{type:"heatmap"}]);
+    if((it.includes("cmp")||!it.length)&&mc&&mn1)specs.push([`${mn1} per ${mc}`,"Perbandingan antar kelompok.",{type:"bar",x:mc,y:mn1,agg:"sum"}]);
+    if(it.includes("dist")&&mn1){specs.push([`Distribusi ${mn1}`,"Kamu menanyakan sebaran nilai.",{type:"histogram",x:mn1}]);specs.push([`Sebaran ${mn1}`,"Memperlihatkan outlier.",{type:"box",y:mn1,x:mc}])}
+    if(it.includes("comp")&&mc)specs.push([`Komposisi ${mc}`,"Kamu menanyakan proporsi.",{type:"pie",x:mc,y:mn1,agg:mn1?"sum":"count"}]);
+    if(ment.length){const rel=ins.filter(i=>ment.some(c=>i.title.includes(`'${c}'`)));ins=[...rel,...ins.filter(i=>!rel.includes(i))]}}
+  ins.forEach(i=>i.spec&&specs.push([i.title,i.detail,i.spec]));
+  const seen=new Set(),charts=[];
+  for(const[t,w,s]of specs){const key=JSON.stringify(Object.entries(s).sort());if(seen.has(key))continue;seen.add(key);const c=tryChart(d,{...s,title:t.slice(0,90)});if(c){c.why=w;charts.push(c)}if(charts.length>=6)break}
+  return{insights:ins.slice(0,12),charts};
+}
+
+/* ---------- pivot, query, rumus ---------- */
+function pivot(d,idx,colc,val,agg){
+  if(!idx)throw new Error("Pilih kolom baris.");
+  const rk=new Set(),ck=new Set(),cell=new Map();
+  d.rows.forEach(r=>{if(isNull(r[idx]))return;const a=String(r[idx]),b=colc?String(r[colc]):"nilai";if(colc&&isNull(r[colc]))return;
+    const v=(!val||agg==="count")?1:(agg==="nunique"?r[val]:cleanNum(r[val]));if(val&&agg!=="count"&&agg!=="nunique"&&!isFinite(v))return;
+    rk.add(a);ck.add(b);const key=a+"\u0001"+b;(cell.get(key)||cell.set(key,[]).get(key)).push(v)});
+  if(val&&agg!=="count"&&agg!=="nunique"&&kindOf(d,val)!=="numeric")throw new Error(`Kolom '${val}' bukan numerik; pakai 'count' atau 'nunique'.`);
+  const cols=[...ck].sort();return{cols:[idx,...cols],rows:[...rk].sort().map(a=>[a,...cols.map(b=>{const v=cell.get(a+"\u0001"+b);return v?AGG[agg||"sum"](v):null})])};
+}
+function runQuery(d,q){
+  let rows=d.rows;
+  for(const f of q.filters||[]){if(!d.cols.includes(f.col))throw new Error(`Kolom '${f.col}' tidak ada.`);const num=kindOf(d,f.col)==="numeric",v=num?Number(f.value):f.value;
+    const t={"==":x=>x==v,"!=":x=>x!=v,">":x=>x>v,">=":x=>x>=v,"<":x=>x<v,"<=":x=>x<=v,contains:x=>String(x??"").toLowerCase().includes(String(f.value).toLowerCase()),in:x=>[].concat(f.value).map(String).includes(String(x)),isnull:x=>isNull(x),notnull:x=>!isNull(x)}[f.op];
+    if(!t)throw new Error("Operator filter tidak valid.");rows=rows.filter(r=>t(r[f.col]))}
+  let cols=d.cols,out=rows;
+  if(q.groupby?.length){q.groupby.forEach(c=>{if(!d.cols.includes(c))throw new Error(`Kolom group '${c}' tidak ada.`)});const ag=Object.entries(q.agg||{});const m=new Map();
+    rows.forEach(r=>{const k=JSON.stringify(q.groupby.map(c=>r[c]));(m.get(k)||m.set(k,[]).get(k)).push(r)});
+    cols=[...q.groupby,...(ag.length?ag.map(([c,f])=>`${c}_${f}`):["count"])];
+    out=[...m].map(([k,rs])=>{const o={};JSON.parse(k).forEach((v,i)=>o[q.groupby[i]]=v);if(!ag.length)o.count=rs.length;else ag.forEach(([c,f])=>{if(!AGG[f]||!d.cols.includes(c))throw new Error("Agregasi tidak valid.");const vals=f==="count"||f==="nunique"?rs.map(r=>r[c]).filter(v=>!isNull(v)):nums(rs.map(r=>cleanNum(r[c])));o[`${c}_${f}`]=vals.length?AGG[f](vals):null});return o})}
+  if(q.sort?.by&&cols.includes(q.sort.by)){const s=q.sort.desc!==false?-1:1;out=[...out].sort((a,b)=>(a[q.sort.by]>b[q.sort.by]?1:-1)*s)}
+  return{cols,rows:out.slice(0,Math.min(q.limit||100,q.max||100))};
+}
+function addFormula(d,name,expr){
+  name=name.trim();if(!name)throw new Error("Isi nama kolom baru.");if(d.cols.includes(name))throw new Error(`Kolom '${name}' sudah ada.`);
+  let e=expr;[...d.cols].sort((a,b)=>b.length-a.length).forEach(c=>{e=e.split("`"+c+"`").join("\u0002"+d.cols.indexOf(c)+"\u0003");if(/^[A-Za-z_]\w*$/.test(c))e=e.replace(new RegExp("(?<![\\w.])"+c+"(?![\\w(])","g"),"\u0002"+d.cols.indexOf(c)+"\u0003")});
+  const rest=e.replace(/\u0002\d+\u0003/g,"0").replace(/Math\.(abs|round|sqrt|log|log10|floor|ceil|min|max|pow)\b/g,"0");
+  if(!/^[\d\s+\-*\/().%<>=!&|?:,]*$/.test(rest))throw new Error("Ekspresi hanya boleh berisi nama kolom, angka, operator (+ - * / % ( ) < > == && || ?:) dan Math.abs/round/sqrt/log/floor/ceil/min/max/pow. Nama kolom berspasi ditulis dengan tanda ` di kiri-kanan.");
+  let fn;try{fn=new Function("r",`"use strict";return (${e.replace(/\u0002(\d+)\u0003/g,"cv(r[C[$1]])")})`)}catch{throw new Error("Ekspresi tidak valid.")}
+  const C=[...d.cols],cv=v=>{const n=cleanNum(v);return isFinite(n)?n:NaN};
+  const run=r=>{try{const f2=new Function("r","C","cv",`"use strict";return (${e.replace(/\u0002(\d+)\u0003/g,"cv(r[C[$1]])")})`);return f2(r,C,cv)}catch{return null}};
+  const vals=d.rows.map(run);if(vals.every(v=>v===null||(typeof v==="number"&&isNaN(v))))throw new Error("Ekspresi tidak menghasilkan nilai. Periksa nama kolom.");
+  snap(d,`Kolom baru '${name}'`);d.cols.push(name);d.rows.forEach((r,i)=>r[name]=typeof vals[i]==="number"&&isFinite(vals[i])?vals[i]:(typeof vals[i]==="boolean"?String(vals[i]):null));
+}
+
+/* ---------- AI (AI lewat kapabilitas sample) ---------- */
+function context(d){
+  const cols=d.cols.slice(0,60).map(c=>{const I=colInfo(d,c),o={name:c,kind:I.kind,missing_pct:+(100*I.missing/Math.max(d.rows.length,1)).toFixed(1)};
+    if(I.kind==="numeric"){const v=nums(I.nn.map(cleanNum));if(v.length)Object.assign(o,{min:Math.min(...v),median:median(v),mean:+mean(v).toFixed(4),max:Math.max(...v)})}
+    else if(I.kind==="categorical"||I.kind==="boolean"){const f={};I.nn.forEach(v=>f[v]=(f[v]||0)+1);o.top=Object.entries(f).sort((a,b)=>b[1]-a[1]).slice(0,5).map(a=>a[0])}return o});
+  return JSON.stringify({dataset:d.name,rows:d.rows.length,columns:cols,sample_rows:d.rows.slice(0,5).map(({_id,...r})=>r)});
+}
+const SYS=`Kamu analis data senior. Jawab dalam bahasa pengguna (default Bahasa Indonesia), ringkas dan jujur soal ketidakpastian. Kamu hanya melihat skema/statistik ringkas, jangan mengarang angka.
+Balas HANYA satu objek JSON (tanpa markdown): {"answer":"...","charts":[{"title":"..","type":"histogram|bar|line|scatter|box|pie|heatmap","x":"kolom|null","y":"kolom|null","color":"kolom|null","agg":"sum|mean|median|min|max|count|nunique"}],"query":null|{"filters":[{"col":"..","op":"==|!=|>|>=|<|<=|contains|in|isnull|notnull","value":..}],"groupby":["kolom"],"agg":{"kolom":"sum|mean|median|min|max|count|nunique"},"sort":{"by":"kolom","desc":true},"limit":20}}
+Pakai hanya nama kolom yang ada. Maksimal 3 diagram. Pakai "query" bila butuh angka pasti (top-N, total per grup); aplikasi menjalankannya pada data penuh.`;
+async function askAI(d,q){
+  if(!sampleFn){const r=suggest(d,q);return{answer:"Mode offline (LLM belum diatur; klik ⚙ di kiri bawah), jadi saya memakai analisis otomatis:\n"+(r.insights.slice(0,5).map(i=>"• "+i.title).join("\n")||"Belum ada temuan menonjol."),charts:r.charts.slice(0,3),table:null}}
+  const hist=D.chat.slice(-6).map(m=>`${m.role==="user"?"Pengguna":"Asisten"}: ${m.content}`).join("\n");
+  const res=await sampleFn(`${SYS}\n\nKONTEKS DATA:\n${context(d)}\n\n${hist?"RIWAYAT:\n"+hist+"\n\n":""}PERTANYAAN: ${q}`,{cache:false});
+  const m=res.text.match(/\{[\s\S]*\}/);let plan;try{plan=JSON.parse(m[0])}catch{plan={answer:res.text}}
+  const charts=[],errs=[];(plan.charts||[]).slice(0,3).forEach(s=>{try{charts.push(buildChart(d,{title:s.title,type:s.type,x:s.x||null,y:s.y||null,color:s.color||null,agg:s.agg}))}catch(e){errs.push(e.message)}});
+  let table=null;if(plan.query)try{table=runQuery(d,plan.query)}catch(e){errs.push("Kueri gagal: "+e.message)}
+  return{answer:String(plan.answer||"")+(errs.length&&!charts.length&&!table?"\n\n(Diagram/kueri usulan AI tidak berhasil dibuat: "+errs[0]+")":""),charts,table};
+}
+
+/* ---------- ekspor ---------- */
+function toCSV(d){const q=v=>{if(v===null||v===undefined)return"";const s=String(v);return/[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};return[d.cols.map(q).join(","),...d.rows.map(r=>d.cols.map(c=>q(r[c])).join(","))].join("\n")}
+
+/* ---------- antarmuka ---------- */
+function side(){
+  $("#dsl").innerHTML=D.list.map(d=>`<li data-id="${d.id}" class="${d.id===D.cur?"on":""}"><div>${esc(d.name)}<small>${{table:"Tabel",nosql:"NoSQL",text:"Teks",image:"Citra"}[d.kind]} · ${d.rows.length.toLocaleString("id-ID")} × ${d.cols.length}</small></div><button class="x" data-del="${d.id}" aria-label="Hapus ${esc(d.name)}">✕</button></li>`).join("")||'<li class="muted">Belum ada data</li>';
+  aiChip();
+}
+function addSets(sets){if(!sets.length)return;sets.forEach(s=>D.list.push(s));D.cur=sets[0].id;D.tab="guide";D.q="";D.sort=null;D.page=0;D.chat=[];toast(`${sets.length} dataset ditambahkan`);render()}
+$("#file").onchange=async e=>{const f=[...e.target.files];e.target.value="";addSets(await readFiles(f))};
+const drop=$("#drop");drop.onclick=()=>$("#file").click();drop.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("#file").click()}};
+["dragover","dragenter"].forEach(v=>drop.addEventListener(v,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(v=>drop.addEventListener(v,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",async e=>addSets(await readFiles([...e.dataTransfer.files])));
+$("#dsl").onclick=e=>{const x=e.target.closest("[data-del]");if(x){D.list=D.list.filter(d=>d.id!==+x.dataset.del);if(D.cur===+x.dataset.del)D.cur=D.list[0]?.id||null;return render()}
+  const li=e.target.closest("li[data-id]");if(li){D.cur=+li.dataset.id;D.q="";D.sort=null;D.page=0;D.chat=[];render()}};
+$("#b-paste").onclick=()=>{const g=$("#dlg");g.innerHTML=`<h3 style="margin-top:0">Tempel data</h3><p class="muted">CSV, JSON, JSON Lines, atau teks bebas.</p><textarea id="pt" rows="9" placeholder="nama,umur&#10;Ani,23&#10;Budi,31"></textarea><div class="row" style="margin-top:10px;justify-content:flex-end"><button id="pc">Batal</button><button class="primary" id="pg">Muat</button></div>`;g.showModal();$("#pc").onclick=()=>g.close();
+  $("#pg").onclick=()=>{try{const s=fromText("tempelan",$("#pt").value);g.close();addSets([s])}catch(e){toast(e.message,true)}}};
+$("#b-sample").onclick=()=>addSets([sampleData()]);
+
+function sampleData(){
+  let s=42;const rnd=()=>(s=(s*1664525+1013904223)%4294967296)/4294967296,nrm=()=>Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(2*Math.PI*rnd()),pick=(a,p)=>{let x=rnd(),c=0;for(let i=0;i<a.length;i++){c+=p[i];if(x<c)return a[i]}return a.at(-1)};
+  const rows=[];const W=["Jakarta","Bandung","Surabaya","Medan"],K=["Elektronik","Fashion","Makanan"];
+  for(let i=0;i<300;i++){const dt=new Date(Date.UTC(2025,0,1+i)),kat=K[Math.floor(rnd()*3)],price=Math.max(20,150+40*nrm())*(kat==="Elektronik"?2.2:1),qty=1+Math.floor(rnd()*11),ad=Math.max(5,50+15*nrm());
+    rows.push({tanggal:dt.toISOString().slice(0,10),wilayah:pick(W,[.4,.25,.2,.15]),kategori:kat,harga:+price.toFixed(1),jumlah:qty,biaya_iklan:+ad.toFixed(1),pendapatan:+(price*qty*(1+ad/200)+30*nrm()).toFixed(1),kepuasan:1+Math.floor(rnd()*5),negara:"Indonesia"})}
+  const pickIdx=(n)=>{const a=new Set();while(a.size<n)a.add(Math.floor(rnd()*300));return[...a]};
+  pickIdx(25).forEach(i=>rows[i].kepuasan=null);pickIdx(8).forEach(i=>rows[i].biaya_iklan=null);
+  [[10,99999],[77,123456],[150,-5000]].forEach(([i,v])=>rows[i].pendapatan=v);rows[5].wilayah="jakarta ";rows[40].wilayah="BANDUNG";
+  rows[3].harga="$250";rows[60].harga="1,200";rows[20].harga="tidak ada";[0,1,2,3].forEach(i=>rows.push({...rows[i]}));
+  const d0=mk("contoh_penjualan.csv",{cols:Object.keys(rows[0]),rows},"table",{note:"Data sintetis dengan masalah yang sengaja disisipkan."});
+  d0.meta.desc={tanggal:"Tanggal terjadinya penjualan (satu baris per hari).",wilayah:"Kota tempat penjualan terjadi.",kategori:"Jenis produk yang dijual: Elektronik, Fashion, atau Makanan.",harga:"Harga satu barang.",jumlah:"Berapa unit barang yang terjual.",biaya_iklan:"Uang yang dipakai untuk beriklan.",pendapatan:"Total uang yang masuk dari penjualan tersebut.",kepuasan:"Skor kepuasan pelanggan, dari 1 (buruk) sampai 5 (sangat baik).",negara:"Negara tempat penjualan (semuanya sama, jadi tidak membantu analisis)."};
+  return d0;
+}
+
+/* Alur 3 langkah: Data -> Grafik -> Cerita. Alat teknis disimpan di menu Lanjutan. */
+const STEPS=[["s1","1. Data","Kenali dan rapikan datamu"],["s2","2. Grafik","Temukan pola dengan grafik dan AI"],["s3","3. Cerita","Susun penjelasan untuk orang lain"]];
+const SUB={s1:[["guide","Ringkasan"],["clean","Perbaiki masalah"],["data","Lihat tabel"]],s2:[["charts","Grafik"],["ml","Analisis AI"],["mlx","Analitik ML"],["ask","Tanya AI"]],s3:[["story","Cerita"]]};
+const ADV=[["eda","Statistik detail (EDA)"],["pivot","Pivot & Rumus"],["tf","Transformasi & saring"]];
+const stepOf=t=>Object.keys(SUB).find(s=>SUB[s].some(x=>x[0]===t))||"adv";
+function render(){
+  side();const d=ds();$("#empty").hidden=!!d;$("#work").hidden=!d;if(!d){$("#stepnav").innerHTML="";return}
+  head(d);
+  const st=stepOf(D.tab),adv=ADV.find(a=>a[0]===D.tab),sn=d.story?.length||0;if(st!=="adv")D.lastStep=st;
+  $("#tabs").innerHTML=`<nav class="steps" aria-label="Langkah">${STEPS.map(([k,l,s],i)=>`${i?'<span class="arr" aria-hidden="true">›</span>':""}<button data-s="${k}" class="step${st===k?" on":""}"${st===k?' aria-current="step"':""}><b>${l}${k==="s3"&&sn?` <span class="pill">${sn}</span>`:""}</b><small>${s}</small></button>`).join("")}</nav>
+   <div class="subrow">${adv?`<span class="muted" style="padding:6px 4px">Lanjutan › <b>${adv[1]}</b></span>`:(SUB[st].length>1?SUB[st].map(([k,l])=>`<button data-t="${k}" class="${D.tab===k?"on":""}">${l}</button>`).join(""):"")}<span class="grow"></span><details class="adv"><summary>Lanjutan ▾</summary><div>${ADV.map(([k,l])=>`<button data-t="${k}">${l}</button>`).join("")}</div></details></div>`;
+  $("#tabs").onclick=e=>{const s=e.target.closest("[data-s]");if(s){D.tab=SUB[s.dataset.s][0][0];return render()}const b=e.target.closest("[data-t]");if(b){D.tab=b.dataset.t;render()}};
+  ({guide:vGuide,data:vData,clean:vClean,eda:vEda,charts:vCharts,ask:vAsk,tf:vTf,pivot:vPivot,story:vStory,ml:vML,mlx:vMLX}[D.tab]||vGuide)(d);
+  stepNav();
+}
+function stepNav(){const n=$("#stepnav"),st=stepOf(D.tab),i=STEPS.findIndex(s=>s[0]===st);
+  if(i<0){const b=STEPS.find(s=>s[0]===(D.lastStep||"s1"));n.innerHTML=`<button data-s="${b[0]}">← Kembali ke ${b[1]}</button><span></span>`}
+  else{const p=STEPS[i-1],x=STEPS[i+1];n.innerHTML=`<span>${p?`<button data-s="${p[0]}">← ${p[1]}</button>`:""}</span><span>${x?`<button class="primary" data-s="${x[0]}">Lanjut ke ${x[1]} →</button>`:""}</span>`}
+  n.onclick=e=>{const b=e.target.closest("[data-s]");if(b){D.tab=SUB[b.dataset.s][0][0];render();window.scrollTo(0,0)}}}
+document.addEventListener("click",e=>{document.querySelectorAll(".adv[open],.pick[open]").forEach(a=>{if(!a.contains(e.target))a.open=false})});
+function head(d){
+  $("#head").innerHTML=`<div><h2>${esc(d.name)}</h2><small>${d.rows.length.toLocaleString("id-ID")} baris × ${d.cols.length} kolom${d.meta.note?" · "+esc(d.meta.note):""}</small></div><div class="row"><button id="h-undo" ${d.hist.length?"":"disabled"}>↶ Urungkan</button><button id="h-reset">Reset ke asli</button><button id="h-copy">Salin CSV</button><button id="h-dl" hidden>Unduh CSV</button></div>`;
+  $("#h-undo").onclick=()=>{undo(d);render()};
+  $("#h-reset").onclick=()=>{const g=$("#dlg");g.innerHTML=`<h3 style="margin-top:0">Reset ke data asli?</h3><p class="muted">Semua perubahan pada dataset ini akan hilang.</p><div class="row" style="justify-content:flex-end"><button id="rn">Batal</button><button class="primary" id="ry">Reset</button></div>`;g.showModal();$("#rn").onclick=()=>g.close();$("#ry").onclick=()=>{d.rows=JSON.parse(d.orig);d.cols=Object.keys(d.rows[0]||{}).filter(k=>k!=="_id");d.hist=[];d.ignored=new Set();g.close();render()}};
+  $("#h-copy").onclick=async()=>{try{await navigator.clipboard.writeText(toCSV(d));toast("CSV disalin ke clipboard")}catch{const g=$("#dlg");g.innerHTML=`<h3 style="margin-top:0">Salin CSV manual</h3><textarea rows="12" readonly>${esc(toCSV(d))}</textarea><div class="row" style="margin-top:10px;justify-content:flex-end"><button id="cc">Tutup</button></div>`;g.showModal();$("#cc").onclick=()=>g.close();g.querySelector("textarea").select()}};
+  if(saveFn){const b=$("#h-dl");b.hidden=false;b.onclick=async()=>{try{await saveFn.save({filename:d.name.replace(/\.[^.]+$/,"").replace(/\s+/g,"_")+"_bersih.csv",data:toCSV(d)})}catch(e){if(e&&e.code!=="declined")toast("Tidak bisa menyimpan: "+(e.message||e.code),true)}}}
+}
+const V=()=>$("#view");
+const tableHTML=(cols,rows,cls=()=>"")=>`<div class="tw"><table><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map((v,i)=>`<td class="${typeof v==="number"?"n":v===null?"nul":""}">${v===null?"kosong":esc(fmt(v))}</td>`).join("")}</tr>`).join("")}</table></div>`;
+
+/* ---------- Pahami Data (mode pemula) ---------- */
+const KINDTXT={numeric:["Angka","bisa dijumlah atau dirata-ratakan"],categorical:["Pilihan / kategori","nilainya berulang dari daftar terbatas"],datetime:["Tanggal / waktu","menunjukkan kapan sesuatu terjadi"],text:["Teks bebas","kalimat atau nama yang jarang sama"],boolean:["Ya / Tidak","hanya berisi 0 dan 1"]};
+const GUESS=[[/ tanggal | tgl | date | waktu | time | bulan | month | tahun | year /,"Kapan catatan ini terjadi."],[/ iklan | ads? | promo | marketing /,"Uang yang dikeluarkan untuk iklan atau promosi."],[/ pendapatan | revenue | omzet | penjualan | sales | income /,"Uang yang masuk dari penjualan."],[/ harga | price | tarif /,"Harga per satuan barang atau jasa."],[/ jumlah | qty | quantity | kuantitas | unit | volume /,"Berapa banyak yang dibeli atau dicatat."],[/ laba | profit | untung | margin /,"Keuntungan yang didapat."],[/ biaya | cost | expense | pengeluaran /,"Uang yang dikeluarkan."],[/ gaji | salary | upah | income /,"Penghasilan seseorang."],[/ kepuasan | rating | skor | score /,"Penilaian atau skor (biasanya makin besar makin baik)."],[/ negara | country /,"Negara."],[/ wilayah | region | kota | city | provinsi | daerah | lokasi | location | alamat /,"Tempat atau daerah."],[/ kategori | category | jenis | tipe | type | segmen | kelompok | produk | product /,"Kelompok atau jenis dari sesuatu."],[/ status /,"Keadaan atau tahap saat ini."],[/ umur | usia | age /,"Usia."],[/ gender | kelamin | sex /,"Jenis kelamin."],[/ email | surel /,"Alamat email."],[/ telepon | phone | hp /,"Nomor telepon."],[/ nama | name | pelanggan | customer /,"Nama orang atau benda."],[/ id | kode | code | nomor | no /,"Nomor atau kode pengenal."]];
+const SRC={pasti:"",nama:"(tebakan dari nama kolom)",isi:"(tebakan dari isi data)",ai:"(tebakan AI dari nama, statistik, dan contoh isi)"};
+function contentGuess(d,c){
+  const I=colInfo(d,c),v=I.nn,n=v.length;if(!n)return null;const S=v.slice(0,300).map(String),pr=re=>S.filter(s=>re.test(s.trim())).length/S.length;
+  if(pr(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)>=.8)return"Alamat email.";
+  if(pr(/^(https?:\/\/|www\.)\S+$/i)>=.8)return"Alamat situs web (link).";
+  if(pr(/^(\+?62|0)[\d\s\-]{8,14}$/)>=.8)return"Nomor telepon.";
+  if(pr(/^(Rp\.?|IDR|USD|\$|€|£)\s?[\d.,]+$/i)>=.6)return"Jumlah uang.";
+  if(pr(/^-?\d+([.,]\d+)?\s?%$/)>=.8)return"Nilai dalam persen.";
+  if(I.kind==="datetime")return"Tanggal atau waktu terjadinya sesuatu.";
+  const uniq=new Set(S).size/S.length;
+  if(I.kind==="boolean")return"Penanda ya/tidak (1 = ya, 0 = tidak).";
+  if(I.kind==="numeric"){const x=nums(v.map(cleanNum));if(!x.length)return null;const lo=Math.min(...x),hi=Math.max(...x),int=x.every(Number.isInteger),u=new Set(x).size;
+    if(int&&uniq>=.98&&x.length>=10)return"Nomor urut atau kode pengenal; tiap baris berbeda.";
+    if(int&&lo>=1900&&hi<=2100&&u>1)return"Kemungkinan tahun.";
+    if(int&&lo>=0&&hi<=10&&u<=10&&u>=2)return`Kemungkinan skor atau penilaian (nilai ${lo} sampai ${hi}).`;
+    if(!int&&lo>=0&&hi<=1)return"Kemungkinan proporsi atau peluang (0 sampai 1).";
+    if(lo>=0&&hi<=100&&!int)return"Kemungkinan persentase atau nilai berskala 0–100.";
+    if(u===1)return"Selalu bernilai sama, jadi tidak membantu analisis.";
+    return`Besaran angka, berkisar ${fmt(+lo.toFixed(2))} sampai ${fmt(+hi.toFixed(2))} (artinya belum diketahui).`}
+  if(I.kind==="categorical"){const u=new Set(S).size;if(u===1)return"Selalu bernilai sama, jadi tidak membantu analisis.";if(u===2)return"Pilihan dengan dua kemungkinan.";return null}
+  if(I.kind==="text"){const L=mean(S.map(s=>s.length));if(uniq>=.95&&L<30)return"Nama atau kode yang hampir unik tiap baris.";if(L>=40)return"Teks panjang, mungkin komentar atau deskripsi."}
+  return null}
+function guessMeaning(d,c){if(d.meta.desc&&d.meta.desc[c])return[d.meta.desc[c],"pasti"];if(d.meta.ai&&d.meta.ai[c])return[d.meta.ai[c],"ai"];const n=" "+c.toLowerCase().replace(/[_\-.]+/g," ")+" ";for(const[re,t]of GUESS)if(re.test(n))return[t,"nama"];const g=contentGuess(d,c);return g?[g,"isi"]:[null,null]}
+async function aiGuess(d){
+  if(!sampleFn)throw new Error("LLM belum diatur (klik ⚙ di kiri bawah).");
+  const cols=d.cols.slice(0,40).map(c=>{const I=colInfo(d,c),ex=[];for(const x of I.nn){const s=String(x).slice(0,40);if(!ex.includes(s)){ex.push(s);if(ex.length>=8)break}}return{kolom:c,jenis:I.kind,kosong_persen:+(100*I.missing/Math.max(d.rows.length,1)).toFixed(1),contoh:ex}});
+  const res=await sampleFn(`Kamu membantu orang awam memahami sebuah tabel data bernama "${d.name}" (${d.rows.length} baris). Untuk tiap kolom, jelaskan ARTINYA dalam satu kalimat Bahasa Indonesia yang sederhana (maks 140 karakter), berdasarkan nama kolom, jenis, dan contoh isinya serta kolom-kolom lain di tabel yang sama. Jangan mengarang: jika tidak cukup yakin, awali dengan "?" lalu beri perkiraan terbaik. Kamu tidak punya akses internet; pakai pengetahuan umum saja. Balas HANYA satu objek JSON {"nama_kolom":"arti"} tanpa markdown.\n\nKOLOM:\n${JSON.stringify(cols)}`,{cache:false});
+  const m=res.text.match(/\{[\s\S]*\}/);if(!m)throw new Error("Jawaban AI tidak bisa dibaca.");const o=JSON.parse(m[0]);d.meta.ai=d.meta.ai||{};let n=0;
+  d.cols.forEach(c=>{const t=o[c];if(typeof t==="string"&&t.trim()){d.meta.ai[c]=t.trim().replace(/^\?\s*/,"(kurang yakin) ").slice(0,200);n++}});return n}
+function colSummary(d,I){
+  if(I.kind==="numeric"){const v=nums(I.nn.map(cleanNum));if(!v.length)return"";const lo=v.reduce((a,b)=>Math.min(a,b)),hi=v.reduce((a,b)=>Math.max(a,b));return`Terkecil <b>${esc(fmt(+lo.toFixed(2)))}</b> · rata-rata <b>${esc(fmt(+mean(v).toFixed(2)))}</b> · terbesar <b>${esc(fmt(+hi.toFixed(2)))}</b>`}
+  if(I.kind==="categorical"||I.kind==="boolean"){const f={};I.nn.forEach(v=>f[v]=(f[v]||0)+1);const e=Object.entries(f).sort((a,b)=>b[1]-a[1]);return`${e.length} pilihan berbeda. Paling sering: `+e.slice(0,4).map(([k,n])=>`${esc(k)} (${Math.round(100*n/I.nn.length)}%)`).join(", ")}
+  if(I.kind==="datetime"){const t=I.nn.map(toDate).filter(x=>x!==null);if(!t.length)return"";const a=t.reduce((x,y)=>Math.min(x,y)),b=t.reduce((x,y)=>Math.max(x,y));return`Dari <b>${new Date(a).toISOString().slice(0,10)}</b> sampai <b>${new Date(b).toISOString().slice(0,10)}</b>`}
+  return"Isinya teks yang beragam."}
+function vGuide(d){
+  const N=d.rows.length,infos=d.cols.map(c=>colInfo(d,c)),miss=sum(infos.map(i=>i.missing));
+  const issues=detect(d).filter(i=>!i.ignored),sv={high:"penting",medium:"sedang",low:"ringan"};
+  const cards=d.cols.map((c,k)=>{const I=infos[k],kt=KINDTXT[I.kind]||KINDTXT.text,[g,src]=guessMeaning(d,c);
+    const ex=[];for(const v of I.nn){const s=String(v);if(!ex.includes(s)){ex.push(s);if(ex.length>=3)break}}
+    const pct=N?Math.round(1000*I.missing/N)/10:0;
+    return`<div class="gc"><h4>${esc(c)}</h4><span class="pill">${kt[0]}</span> <span class="muted" style="font-size:12px">${kt[1]}</span>
+    <p><b>Artinya:</b> ${g?esc(g)+(SRC[src]?` <span class="muted">${SRC[src]}</span>`:""):'<span class="muted">Belum bisa ditebak dari nama maupun isinya. Lihat contoh nilai di bawah, atau klik "Tebak dengan AI".</span>'}</p>
+    <p><b>Contoh isi:</b> ${ex.length?ex.map(e=>`<code>${esc(e.length>40?e.slice(0,40)+"…":e)}</code>`).join(" "):"<i>semua kosong</i>"}</p>
+    <p>${colSummary(d,I)}</p>
+    ${I.kind==="numeric"&&I.strs?`<p class="warnt">⚠ ${I.strs} nilai tertulis sebagai teks (mis. ada simbol atau kata), bukan angka murni.</p>`:""}
+    <p class="${I.missing?"warnt":"ok"}">${I.missing?`⚠ ${I.missing} dari ${N} baris kosong (${pct}%)`:"✓ Lengkap, tidak ada yang kosong"}</p></div>`}).join("");
+  V().innerHTML=`<div class="card"><h3>Gambaran singkat</h3>
+   <p class="big">Data <b>${esc(d.name)}</b> adalah tabel berisi <b>${N.toLocaleString("id-ID")} catatan</b> (baris). Tiap catatan menyimpan <b>${d.cols.length} keterangan</b> (kolom).</p></div>
+  <div class="card"><h3>Isi tiap kolom</h3><p class="muted" style="margin-top:0">${d.cols.length} kolom. Arti yang bertanda tebakan diperkirakan dari nama kolom atau isi datanya, jadi cocokkan dengan sumber datamu.</p>
+   <div class="row" style="margin-bottom:10px"><button id="aig" ${sampleFn?"":"disabled"}>Tebak arti kolom dengan AI</button><span class="muted" style="font-size:12px">${sampleFn?"Mengirim nama kolom, statistik, dan 8 contoh isi per kolom ke AI. Tidak mencari ke internet.":"LLM belum diatur (klik ⚙ di kiri bawah). Pencarian ke internet tidak didukung aplikasi ini."}</span></div><div class="gg">${cards}</div></div>
+  <div class="card"><h3>Seberapa rapi data ini?</h3>
+   <p>${miss?`Ada <b>${miss}</b> kotak yang kosong dari total ${(N*d.cols.length).toLocaleString("id-ID")} kotak.`:"Tidak ada kotak yang kosong."} ${issues.length?`Ditemukan <b>${issues.length}</b> hal yang perlu dicek:`:"Tidak ditemukan masalah berarti."}</p>
+   ${issues.slice(0,6).map(i=>`<div class="ins">${esc(i.title)} <span class="tag">${sv[i.sev]}</span><small>${esc(i.detail)}</small></div>`).join("")}${issues.length>6?`<p class="muted">…dan ${issues.length-6} lainnya.</p>`:""}
+   ${issues.length?'<div class="row" style="margin-top:8px"><button class="primary" data-go="clean">Perbaiki masalahnya sekarang</button></div>':""}</div>
+  <div class="card"><h3>Arti istilah</h3><dl class="gl" style="margin:0"><dt>Baris</dt><dd>Satu catatan lengkap, misalnya satu transaksi.</dd><dt>Kolom</dt><dd>Satu jenis keterangan yang dicatat untuk setiap baris.</dd><dt>Kosong</dt><dd>Keterangan yang tidak diisi atau tidak diketahui.</dd><dt>Duplikat</dt><dd>Baris yang persis sama dengan baris lain, jadi terhitung dua kali.</dd><dt>Outlier</dt><dd>Nilai yang jauh lebih besar atau kecil dari kebanyakan, bisa salah ketik atau kejadian luar biasa.</dd><dt>Kategori</dt><dd>Kolom yang isinya pilihan berulang, seperti nama kota atau jenis produk.</dd></dl></div>
+  <div class="row"><button data-go="data">Lihat seluruh tabel</button></div>`;
+  V().querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{D.tab=b.dataset.go;render()});
+  const ab=$("#aig");if(ab)ab.onclick=async()=>{ab.disabled=true;ab.textContent="AI sedang membaca data…";try{const n=await aiGuess(d);toast(`${n} kolom dijelaskan oleh AI`)}catch(e){toast(e.code==="not_granted"?"Permintaan ke AI ditolak.":(e.message||"Gagal menghubungi AI"),true)}vGuide(d)};
+}
+function vData(d){
+  const PS=100;let rows=d.rows;
+  if(D.q){const q=D.q.toLowerCase();rows=rows.filter(r=>d.cols.some(c=>String(r[c]??"").toLowerCase().includes(q)))}
+  if(D.sort){const c=D.sort,s=D.desc?-1:1;rows=[...rows].sort((a,b)=>{const x=a[c],y=b[c];if(isNull(x))return 1;if(isNull(y))return-1;return(x>y?1:x<y?-1:0)*s})}
+  const tot=rows.length,pages=Math.max(1,Math.ceil(tot/PS));D.page=Math.min(D.page,pages-1);const view=rows.slice(D.page*PS,D.page*PS+PS),img=d.kind==="image";
+  let h="";
+  if(d.meta.schema?.length)h+=`<details class="card"><summary><b>Skema dokumen NoSQL</b> (${d.meta.schema.length} field)</summary><div class="tw" style="margin-top:8px"><table><tr><th>Field</th><th>Cakupan</th></tr>${d.meta.schema.map(s=>`<tr><td>${esc(s.field)}</td><td><div class="row"><div class="bar" style="width:90px"><i style="width:${s.pct}%"></i></div>${s.pct}%</div></td></tr>`).join("")}</table></div></details>`;
+  h+=`<div class="tb"><input id="q" type="search" placeholder="Cari di semua kolom" value="${esc(D.q)}" style="min-width:220px" aria-label="Cari"><span class="muted">${tot.toLocaleString("id-ID")} baris</span><span class="grow"></span><button id="cols" class="sm">Kelola kolom…</button><button id="del" class="sm" disabled>Hapus baris terpilih</button></div>
+  <div class="tw"><table><thead><tr><th></th>${img?"<th></th>":""}<th data-s="">#</th>${d.cols.map(c=>`<th data-s="${esc(c)}">${esc(c)}${D.sort===c?(D.desc?" ▼":" ▲"):""}</th>`).join("")}</tr></thead><tbody>
+  ${view.map(r=>`<tr data-id="${r._id}"><td><input type="checkbox" class="sel" aria-label="Pilih baris ${r._id}"></td>${img?`<td><img class="thumb" alt="" src="${d.thumbs[r.filename]||""}"></td>`:""}<td class="rn">${r._id}</td>${d.cols.map(c=>{const v=r[c];return`<td data-c="${esc(c)}" class="${typeof v==="number"?"n":isNull(v)?"nul":""}" title="${esc(v)}">${isNull(v)?"kosong":esc(fmt(v))}</td>`}).join("")}</tr>`).join("")}</tbody></table></div>
+  <div class="tb" style="margin-top:10px"><button id="pv" ${D.page?"":"disabled"}>← Sebelumnya</button><span class="muted">halaman ${D.page+1} dari ${pages}</span><button id="nx" ${D.page+1<pages?"":"disabled"}>Berikutnya →</button><span class="muted">Klik dua kali sel untuk mengedit. Klik judul kolom untuk mengurutkan.</span></div>`;
+  V().innerHTML=h;
+  const go=()=>{D.q=$("#q").value;D.page=0;vData(d)};let tm;$("#q").oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{const p=$("#q").selectionStart;go();const q=$("#q");q.focus();q.setSelectionRange(p,p)},250)};
+  $("#pv").onclick=()=>{D.page--;vData(d)};$("#nx").onclick=()=>{D.page++;vData(d)};
+  V().querySelectorAll("th[data-s]").forEach(th=>th.onclick=()=>{const c=th.dataset.s;if(!c){D.sort=null}else{D.desc=D.sort===c?!D.desc:false;D.sort=c}D.page=0;vData(d)});
+  const upd=()=>$("#del").disabled=!V().querySelector(".sel:checked");V().querySelectorAll(".sel").forEach(c=>c.onchange=upd);
+  $("#del").onclick=()=>{const ids=new Set([...V().querySelectorAll(".sel:checked")].map(c=>+c.closest("tr").dataset.id));snap(d,`Hapus ${ids.size} baris`);d.rows=d.rows.filter(r=>!ids.has(r._id));render()};
+  V().querySelectorAll("td[data-c]").forEach(td=>td.ondblclick=()=>editCell(d,td));
+  $("#cols").onclick=()=>colManager(d);
+}
+function colManager(d){
+  const g=$("#dlg");
+  g.innerHTML=`<h3 style="margin-top:0">Kelola kolom</h3><p class="muted">Centang kolom untuk dihapus, atau ubah namanya. Semua bisa diurungkan.</p>
+  <div class="tw" style="max-height:340px"><table><tr><th></th><th>Nama kolom</th><th>Jenis</th></tr>${d.cols.map((c,i)=>`<tr><td><input type="checkbox" class="cd" data-i="${i}" aria-label="Hapus ${esc(c)}"></td><td><input class="cn" data-i="${i}" value="${esc(c)}" aria-label="Nama ${esc(c)}" style="width:100%"></td><td class="muted">${kindOf(d,c)}</td></tr>`).join("")}</table></div>
+  <div class="row" style="margin-top:12px;justify-content:flex-end"><button id="kc">Tutup</button><button id="kr">Simpan nama</button><button id="kd" class="primary" disabled>Hapus terpilih</button></div>`;
+  g.showModal();
+  const upd=()=>{const n=g.querySelectorAll(".cd:checked").length;$("#kd").disabled=!n;$("#kd").textContent=n?`Hapus ${n} kolom`:"Hapus terpilih"};
+  g.querySelectorAll(".cd").forEach(x=>x.onchange=upd);$("#kc").onclick=()=>g.close();
+  $("#kd").onclick=()=>{const del=[...g.querySelectorAll(".cd:checked")].map(x=>d.cols[+x.dataset.i]);if(del.length>=d.cols.length)return toast("Sisakan minimal satu kolom.",true);
+    snap(d,`Hapus kolom ${del.join(", ")}`);d.cols=d.cols.filter(c=>!del.includes(c));d.rows.forEach(r=>del.forEach(c=>delete r[c]));d.sort=null;D.sort=null;g.close();toast(`${del.length} kolom dihapus`);render()};
+  $("#kr").onclick=()=>{const nn=[...g.querySelectorAll(".cn")].map(x=>x.value.trim()),old=d.cols;
+    if(nn.some(x=>!x))return toast("Nama kolom tidak boleh kosong.",true);if(new Set(nn).size!==nn.length)return toast("Ada nama kolom yang kembar.",true);if(nn.includes("_id"))return toast("Nama '_id' dipakai sistem.",true);
+    if(nn.every((x,i)=>x===old[i]))return g.close();
+    snap(d,"Ubah nama kolom");d.rows=d.rows.map(r=>{const o={_id:r._id};old.forEach((c,i)=>o[nn[i]]=r[c]);return o});d.cols=nn;D.sort=null;g.close();toast("Nama kolom disimpan");render()};
+}
+function setCell(d,id,c,val){
+  const r=d.rows.find(x=>x._id===id);if(!r)return;const k=kindOf(d,c);let v;
+  if(String(val).trim()==="")v=null;else if(k==="numeric"){v=Number(String(val).replace(",","."));if(isNaN(v))throw new Error(`'${val}' bukan angka; kolom '${c}' numerik.`)}else v=val;
+  snap(d,`Edit baris ${id}, kolom '${c}'`);r[c]=v;
+}
+function editCell(d,td){
+  const id=+td.closest("tr").dataset.id,c=td.dataset.c,old=td.classList.contains("nul")?"":td.title;td.innerHTML=`<input value="${esc(old)}" aria-label="Edit ${esc(c)}">`;const i=$("input",td);i.focus();i.select();let done=false;
+  const save=()=>{if(done)return;done=true;if(i.value===old)return render();try{setCell(d,id,c,i.value);toast("Sel diperbarui")}catch(e){toast(e.message,true)}render()};
+  i.onkeydown=e=>{if(e.key==="Enter")save();if(e.key==="Escape"){done=true;render()}};i.onblur=save;
+}
+
+const SEV={high:"Tinggi",medium:"Sedang",low:"Rendah"},STN={rata_rata:"rata-rata",median:"median",modus:"modus",batas_bawah:"batas bawah",batas_atas:"batas atas"};
+function vClean(d){
+  const all=detect(d),list=all.filter(i=>!i.ignored),ign=all.length-list.length;
+  V().innerHTML=`<div class="tb"><b>${list.length} masalah ditemukan</b>${ign?`<span class="muted">(${ign} diabaikan)</span><button id="unig" class="sm">Tampilkan lagi</button>`:""}<span class="grow"></span><button id="auto" class="primary" ${list.length?"":"disabled"}>Terapkan semua rekomendasi</button></div>
+  ${list.length?"":'<div class="card">Tidak ada masalah kualitas yang terdeteksi.</div>'}
+  ${list.map((i,n)=>`<div class="card issue ${i.sev}" data-n="${n}"><h3>${esc(i.title)}<span class="tag">${SEV[i.sev]}</span></h3><p>${esc(i.detail)}</p>
+   ${i.rows.length&&i.col?`<div class="chips">${i.rows.slice(0,5).map(id=>`<span>baris ${id}: ${esc(d.rows.find(r=>r._id===id)?.[i.col]??"kosong")}</span>`).join("")}${i.rows.length>5?"<span>…</span>":""}</div>`:""}
+   ${Object.keys(i.stats).length?`<div class="chips">${Object.entries(i.stats).map(([k,v])=>`<span>${STN[k]||k}: ${esc(fmt(v))}</span>`).join("")}</div>`:""}
+   <div class="row">${i.acts.map(([k,l])=>`<button data-a="${k}" class="${k===i.rec?"rec":""}">${esc(l)}${k===i.rec?" ★":""}</button>`).join("")}${i.rows.length&&i.col?'<button data-edit="1">Edit manual…</button>':""}</div><div class="man"></div></div>`).join("")}`;
+  $("#unig")&&($("#unig").onclick=()=>{d.ignored.clear();vClean(d)});
+  $("#auto").onclick=()=>{const m=autoClean(d);toast(`${m.length} langkah diterapkan (bisa diurungkan satu per satu)`);render()};
+  V().querySelectorAll(".issue").forEach(card=>{const i=list[+card.dataset.n];
+    card.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{let val=null;
+      const run=()=>{try{toast(act(d,i,b.dataset.a,val));render()}catch(e){d.hist.pop();toast(e.message,true)}};
+      if(b.dataset.a==="value"){const g=$("#dlg");g.innerHTML=`<h3 style="margin-top:0">Isi dengan nilai</h3><label class="muted" for="vv">Nilai pengganti</label><br><input id="vv" style="width:100%"><div class="row" style="margin-top:10px;justify-content:flex-end"><button id="vc">Batal</button><button class="primary" id="vo">Terapkan</button></div>`;g.showModal();$("#vc").onclick=()=>g.close();$("#vo").onclick=()=>{val=$("#vv").value;g.close();run()};$("#vv").onkeydown=(e)=>{if(e.key==="Enter")$("#vo").click()}}else run()});
+    const eb=$("[data-edit]",card);if(eb)eb.onclick=()=>{const box=$(".man",card);if(box.innerHTML){box.innerHTML="";return}
+      const ids=i.rows.slice(0,25);box.innerHTML=`<div class="tw" style="margin-top:10px;max-height:300px"><table><tr><th>Baris</th><th>${esc(i.col)}</th></tr>${ids.map(id=>`<tr><td class="rn">${id}</td><td><input data-id="${id}" value="${esc(d.rows.find(r=>r._id===id)?.[i.col]??"")}" placeholder="kosong" aria-label="Baris ${id}"></td></tr>`).join("")}</table></div><p class="muted">Ubah nilai lalu tekan Enter untuk menyimpan.${i.rows.length>25?" Menampilkan 25 baris pertama.":""}</p>`;
+      box.querySelectorAll("input").forEach(inp=>inp.onkeydown=e=>{if(e.key!=="Enter")return;try{setCell(d,+inp.dataset.id,i.col,inp.value);toast("Tersimpan");render()}catch(er){toast(er.message,true)}})};
+  });
+}
+
+function vEda(d){
+  const infos=d.cols.map(c=>colInfo(d,c)),N=d.rows.length,miss=sum(infos.map(i=>i.missing)),sig=new Set(),dup=d.rows.filter(r=>{const s=JSON.stringify(d.cols.map(c=>r[c]));return sig.has(s)?true:(sig.add(s),false)}).length;
+  const kinds={};infos.forEach(i=>kinds[i.kind]=(kinds[i.kind]||0)+1);
+  const NAMES={numeric:"numerik",categorical:"kategori",datetime:"tanggal",text:"teks",boolean:"boolean"};
+  const prof=infos.map(i=>{const o={name:i.name,kind:i.kind,miss:(100*i.missing/Math.max(N,1)).toFixed(1)+"%",uniq:new Set(i.nn.map(String)).size};
+    if(i.kind==="numeric"){const v=nums(i.nn.map(cleanNum));if(v.length)Object.assign(o,{min:Math.min(...v),mean:mean(v),med:median(v),max:Math.max(...v),sk:skew(v)})}
+    else if(i.kind==="categorical"||i.kind==="boolean"){const f={};i.nn.forEach(v=>f[v]=(f[v]||0)+1);o.top=Object.entries(f).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,n])=>`${k} (${Math.round(100*n/i.nn.length)}%)`).join(", ")}
+    else if(i.kind==="datetime"){const t=i.nn.map(toDate).filter(x=>x!==null);if(t.length){o.min=new Date(Math.min(...t)).toISOString().slice(0,10);o.max=new Date(Math.max(...t)).toISOString().slice(0,10)}}return o});
+  const NC=d.cols.filter(c=>kindOf(d,c)==="numeric"),pairs=[];
+  for(let i=0;i<NC.length;i++)for(let j=i+1;j<NC.length;j++){const p=d.rows.map(r=>[cleanNum(r[NC[i]]),cleanNum(r[NC[j]])]).filter(q=>isFinite(q[0])&&isFinite(q[1])),r=corr(p.map(q=>q[0]),p.map(q=>q[1]));if(!isNaN(r))pairs.push([NC[i],NC[j],r])}
+  pairs.sort((a,b)=>Math.abs(b[2])-Math.abs(a[2]));
+  V().innerHTML=`<div class="stats"><div class="stat"><b>${N.toLocaleString("id-ID")}</b><span>baris</span></div><div class="stat"><b>${d.cols.length}</b><span>kolom</span></div><div class="stat"><b>${(100*miss/Math.max(N*d.cols.length,1)).toFixed(2)}%</b><span>sel kosong (${miss})</span></div><div class="stat"><b>${dup}</b><span>baris duplikat</span></div>${Object.entries(kinds).map(([k,v])=>`<div class="stat"><b>${v}</b><span>kolom ${NAMES[k]||k}</span></div>`).join("")}</div>
+  <div class="card"><h3>Profil kolom</h3><p class="muted" style="margin:0 0 8px">Klik satu baris untuk melihat distribusinya.</p><div class="tw"><table><tr><th>Kolom</th><th>Jenis</th><th>Kosong</th><th>Unik</th><th>Min</th><th>Rata-rata</th><th>Median</th><th>Maks</th><th>Skew</th><th>Teratas</th></tr>
+  ${prof.map(p=>`<tr data-c="${esc(p.name)}" style="cursor:pointer"><td><b>${esc(p.name)}</b></td><td>${NAMES[p.kind]}</td><td class="n">${p.miss}</td><td class="n">${p.uniq}</td><td class="n">${p.min!==undefined?esc(fmt(p.min)):""}</td><td class="n">${p.mean!==undefined?fmt(p.mean):""}</td><td class="n">${p.med!==undefined?fmt(p.med):""}</td><td class="n">${p.max!==undefined?esc(fmt(p.max)):""}</td><td class="n">${p.sk!==undefined?p.sk.toFixed(2):""}</td><td>${esc(p.top||"")}</td></tr>`).join("")}</table></div></div><div id="one"></div>
+  ${pairs.length?`<div class="card"><h3>Korelasi tertinggi</h3>${pairs.slice(0,6).map(p=>`<div class="ins">${esc(p[0])} ↔ ${esc(p[1])}: <b>${p[2].toFixed(2)}</b></div>`).join("")}</div>`:""}
+  <h3 style="margin:16px 0 10px">Gambaran otomatis</h3><div class="grid" id="auto"></div>`;
+  V().querySelectorAll("tr[data-c]").forEach(tr=>tr.onclick=()=>{const c=tr.dataset.c,k=kindOf(d,c);if(k==="datetime"||k==="text")return toast("Pilih kolom numerik atau kategori");
+    try{$("#one").replaceChildren(chartCard(buildChart(d,k==="numeric"?{type:"histogram",x:c}:{type:"bar",x:c,agg:"count"})))}catch(e){toast(e.message,true)}});
+  const cs=autoCharts(d);$("#auto").replaceChildren(...cs.map(chartCard));if(!cs.length)$("#auto").innerHTML='<p class="muted">Belum ada diagram otomatis untuk data ini.</p>';
+}
+
+function vCharts(d){
+  const o=n=>(n?'<option value="">—</option>':"")+d.cols.map(c=>`<option>${esc(c)}</option>`).join("");
+  V().innerHTML=`<div id="plan"></div><div class="card" id="studio"></div><div class="card"><h3>Rekomendasi otomatis</h3><p class="muted">Punya masalah? Tulis di bawah. Belum tahu masalahnya? Kosongkan dan biarkan aplikasi mencari pola atau masalah dari data.</p>
+  <div class="form"><label style="flex:1;min-width:240px">Masalah atau pertanyaan (opsional)<input id="goal" placeholder="mis. bagaimana tren pendapatan? atau: bandingkan pendapatan per wilayah"></label><button class="primary" id="rec">Buat rekomendasi</button></div></div><div id="recout"></div>`;
+  drawPlan(d);studio(d);
+  $("#rec").onclick=()=>{const r=suggest(d,$("#goal").value),out=$("#recout");out.innerHTML="";
+    if(r.insights.length){const c=document.createElement("div");c.className="card";c.innerHTML=`<h3>${$("#goal").value?"Temuan terkait":"Temuan dan potensi masalah"}</h3>`+r.insights.map(i=>`<div class="ins"><b>${esc(i.title)}</b>${i.kind==="quality"?'<span class="tag">kualitas data</span>':""}<small>${esc(i.detail)}</small></div>`).join("");out.append(c)}
+    const g=document.createElement("div");g.className="grid";g.append(...r.charts.map(chartCard));out.append(g);
+    if(!r.insights.length&&!r.charts.length)out.innerHTML='<div class="card">Belum ada temuan menonjol. Coba pertanyaan yang lebih spesifik atau pakai tab Tanya AI.</div>'};
+}
+
+const askNote=()=>sampleFn?"Tanyakan apa saja tentang data ini. AI hanya menerima nama kolom, statistik ringkas, dan 5 baris contoh. Diagram dan kueri yang ia usulkan dijalankan di browser pada data penuh.":"AI belum tersedia di tampilan ini, jadi jawaban memakai analisis heuristik.";
+function vAsk(d){
+  V().innerHTML=`<div class="card muted" id="asknote">${askNote()}</div><div id="chat"></div>
+  <div class="tb"><input id="qi" style="flex:1;min-width:240px" placeholder="mis. Wilayah mana yang pendapatannya tertinggi dan kenapa?" aria-label="Pertanyaan"><button class="primary" id="qg">Kirim</button></div>`;
+  const chat=$("#chat"),draw=()=>{chat.innerHTML=D.chat.map(m=>`<div class="msg ${m.role==="user"?"u":"a"}">${esc(m.content)}</div>`).join("");D.chat.forEach((m,i)=>{if(m.charts?.length)chat.children[i].append(...m.charts.map(chartCard));if(m.table){const w=document.createElement("div");w.style.marginTop="8px";w.innerHTML=tableHTML(m.table.cols,m.table.rows.map(r=>m.table.cols.map(c=>r[c]??null)));chat.children[i].append(w)}})};
+  draw();if(D.pre){$("#qi").value=D.pre;D.pre=null}
+  const send=async()=>{const q=$("#qi").value.trim();if(!q)return;$("#qi").value="";D.chat.push({role:"user",content:q});draw();chat.insertAdjacentHTML("beforeend",'<div class="msg a muted" id="think">Berpikir…</div>');$("#qg").disabled=true;
+    try{const r=await askAI(d,q);D.chat.push({role:"assistant",content:r.answer,charts:r.charts,table:r.table})}catch(e){D.chat.pop();toast(e.code==="not_granted"?"Permintaan ke AI ditolak.":(e.message||"Gagal menghubungi AI"),true)}
+    $("#qg")&&($("#qg").disabled=false);draw()};
+  $("#qg").onclick=send;$("#qi").onkeydown=(e)=>{if(e.key==="Enter")send()};
+}
+
+/* ---------- transformasi ---------- */
+const HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+const OPS=[["Numerik",[["minmax","Skala 0–1 (min-max)"],["zscore","Standardisasi (z-score)"],["ln","Logaritma natural"],["log10","Logaritma basis 10"],["sqrt","Akar kuadrat"],["square","Kuadrat"],["abs","Nilai absolut"],["round","Bulatkan (jumlah desimal)"],["pct","Persentase dari total"],["rank","Peringkat"],["binEq","Kelompokkan: lebar sama (n kelompok)"],["binQ","Kelompokkan: kuantil (n kelompok)"]]],
+ ["Teks",[["lower","huruf kecil"],["upper","HURUF BESAR"],["title","Huruf Awal Besar"],["trim","Rapikan spasi"]]],
+ ["Kategori",[["label","Label angka (0, 1, 2…)"],["onehot","One-hot (kolom 0/1 per kategori)"]]],
+ ["Tanggal",[["year","Ambil tahun"],["month","Ambil bulan"],["day","Ambil tanggal"],["weekday","Ambil hari dalam minggu"],["iso","Format ISO (YYYY-MM-DD)"]]],
+ ["Tipe",[["tonum","Ubah ke angka"],["totext","Ubah ke teks"]]]];
+const NEEDN={round:0,binEq:4,binQ:4};
+function lowerBound(a,x){let l=0,h=a.length;while(l<h){const m=(l+h)>>1;a[m]<x?l=m+1:h=m}return l}
+function transformValues(d,col,op,n){
+  const raw=d.rows.map(r=>r[col]),f=raw.map(v=>isNull(v)?NaN:cleanNum(v)),fin=f.filter(isFinite);
+  const numOps=["minmax","zscore","ln","log10","sqrt","square","abs","round","pct","rank","binEq","binQ"];
+  if(numOps.includes(op)&&!fin.length)throw new Error(`Kolom '${col}' tidak berisi angka. Ubah dulu ke angka lewat operasi "Tipe → Ubah ke angka".`);
+  const map=fn=>f.map(v=>isFinite(v)?fn(v):null);
+  const lab=(lo,hi)=>fmt(+lo.toFixed(2))+"–"+fmt(+hi.toFixed(2));
+  switch(op){
+    case"minmax":{const lo=Math.min(...fin),hi=Math.max(...fin);return map(v=>hi===lo?0:(v-lo)/(hi-lo))}
+    case"zscore":{const m=mean(fin),s=std(fin);return map(v=>s?(v-m)/s:0)}
+    case"ln":return map(v=>v>0?Math.log(v):null);
+    case"log10":return map(v=>v>0?Math.log10(v):null);
+    case"sqrt":return map(v=>v>=0?Math.sqrt(v):null);
+    case"square":return map(v=>v*v);
+    case"abs":return map(Math.abs);
+    case"round":{const k=10**Math.max(0,Math.min(10,Math.round(n)));return map(v=>Math.round(v*k)/k)}
+    case"pct":{const t=sum(fin);if(!t)throw new Error("Jumlah total kolom ini 0, persentase tidak bisa dihitung.");return map(v=>100*v/t)}
+    case"rank":{const s=sorted(fin);return map(v=>lowerBound(s,v)+1)}
+    case"binEq":{const k=Math.max(2,Math.min(50,Math.round(n))),lo=Math.min(...fin),hi=Math.max(...fin),w=(hi-lo)/k||1;return map(v=>{const i=Math.min(k-1,Math.floor((v-lo)/w));return lab(lo+i*w,lo+(i+1)*w)})}
+    case"binQ":{const k=Math.max(2,Math.min(50,Math.round(n))),s=sorted(fin),e=[...new Set(Array.from({length:k+1},(_,i)=>quant(s,i/k)))];if(e.length<2)throw new Error("Nilai terlalu seragam untuk dikelompokkan.");
+      return map(v=>{let i=0;while(i<e.length-2&&v>e[i+1])i++;return lab(e[i],e[i+1])})}
+    case"lower":return raw.map(v=>isNull(v)?null:String(v).toLowerCase());
+    case"upper":return raw.map(v=>isNull(v)?null:String(v).toUpperCase());
+    case"title":return raw.map(v=>isNull(v)?null:String(v).toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()));
+    case"trim":return raw.map(v=>isNull(v)?null:String(v).trim().replace(/\s+/g," "));
+    case"label":{const u=[...new Set(raw.filter(v=>!isNull(v)).map(String))].sort(),ix=Object.fromEntries(u.map((c,i)=>[c,i]));return raw.map(v=>isNull(v)?null:ix[String(v)])}
+    case"onehot":{const u=[...new Set(raw.filter(v=>!isNull(v)).map(String))].sort();if(u.length>20)throw new Error(`Kolom ini punya ${u.length} kategori; one-hot dibatasi 20. Gabungkan kategori kecil dulu.`);
+      return Object.fromEntries(u.map(c=>[`${col}=${c}`,raw.map(v=>isNull(v)?null:(String(v)===c?1:0))]))}
+    case"year":case"month":case"day":case"weekday":case"iso":{const t=raw.map(v=>isNull(v)?null:toDate(v));if(t.every(x=>x===null))throw new Error(`Kolom '${col}' tidak terbaca sebagai tanggal.`);
+      return t.map(x=>{if(x===null)return null;const o=new Date(x);return{year:o.getUTCFullYear(),month:o.getUTCMonth()+1,day:o.getUTCDate(),weekday:HARI[o.getUTCDay()],iso:o.toISOString().slice(0,10)}[op]})}
+    case"tonum":return raw.map(v=>{if(isNull(v))return null;const x=cleanNum(v);return isFinite(x)?x:null});
+    case"totext":return raw.map(v=>isNull(v)?null:String(v));
+  }
+  throw new Error("Operasi tidak dikenal.");
+}
+function uniqName(d,n){let m=n,i=2;while(d.cols.includes(m))m=`${n}_${i++}`;return m}
+function makePred(d,col,op,val){
+  if(!d.cols.includes(col))throw new Error("Pilih kolom.");const num=kindOf(d,col)==="numeric",v=num?Number(String(val).replace(",",".")):val;
+  if(["==","!=",">",">=","<","<="].includes(op)&&num&&isNaN(v))throw new Error(`'${val}' bukan angka; kolom '${col}' numerik.`);
+  const t={"==":x=>x==v,"!=":x=>x!=v,">":x=>x>v,">=":x=>x>=v,"<":x=>x<v,"<=":x=>x<=v,contains:x=>String(x??"").toLowerCase().includes(String(val).toLowerCase()),isnull:x=>isNull(x),notnull:x=>!isNull(x)}[op];
+  return r=>{const x=r[col];return t(typeof x==="string"&&num?cleanNum(x):x)};
+}
+function vTf(d){
+  const o=n=>(n?'<option value="">—</option>':"")+d.cols.map(c=>`<option>${esc(c)}</option>`).join("");
+  V().innerHTML=`<div class="card"><h3>Ubah kolom</h3><p class="muted">Buat kolom baru dari kolom yang ada: skala, logaritma, kelompok, one-hot, bagian tanggal, dan lain-lain.</p>
+  <div class="form"><label>Kolom<select id="tc">${o()}</select></label><label>Operasi<select id="to">${OPS.map(([g,a])=>`<optgroup label="${g}">${a.map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</optgroup>`).join("")}</select></label>
+  <label id="tnw" hidden>Jumlah<input id="tn" type="number" min="0" max="50" style="width:80px"></label><label>Nama kolom hasil<input id="tname"></label>
+  <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="tover"> timpa kolom asal</label><button class="primary" id="tgo">Terapkan</button></div><div id="tprev" class="muted" style="margin-top:8px"></div></div>
+  <div class="card"><h3>Saring baris</h3><div class="form"><label>Kolom<select id="fc">${o()}</select></label><label>Syarat<select id="fo"><option value="==">sama dengan</option><option value="!=">tidak sama dengan</option><option value=">">lebih dari</option><option value=">=">minimal</option><option value="<">kurang dari</option><option value="<=">maksimal</option><option value="contains">mengandung</option><option value="isnull">kosong</option><option value="notnull">tidak kosong</option></select></label><label>Nilai<input id="fv"></label>
+  <button id="fkeep">Pertahankan yang cocok</button><button id="fdrop">Hapus yang cocok</button></div><div id="fprev" class="muted" style="margin-top:8px"></div></div>
+  <div class="card"><h3>Cari dan ganti nilai</h3><div class="form"><label>Kolom<select id="rc">${o()}</select></label><label>Cara cocok<select id="rm"><option value="eq">sama persis</option><option value="in">mengandung teks</option></select></label><label>Cari<input id="rf"></label><label>Ganti dengan<input id="rt" placeholder="kosongkan untuk jadi kosong"></label><button id="rgo">Ganti</button></div></div>
+  <div class="card"><h3>Ringkas jadi dataset baru (group by)</h3><p class="muted">Contoh: total pendapatan per wilayah dan kategori. Dataset asal tidak berubah.</p><div class="form"><label>Kelompok 1<select id="g1">${o()}</select></label><label>Kelompok 2 (opsional)<select id="g2">${o(1)}</select></label><label>Nilai<select id="gv">${o(1)}</select></label><label>Agregasi<select id="ga">${Object.keys(AGG).map(a=>`<option>${a}</option>`).join("")}</select></label><button class="primary" id="ggo">Buat dataset</button></div></div>`;
+  const sync=()=>{const op=$("#to").value;$("#tnw").hidden=!(op in NEEDN);if(op in NEEDN)$("#tn").value=NEEDN[op];if(!$("#tname").dataset.t)$("#tname").value=`${$("#tc").value}_${op}`};
+  $("#to").onchange=()=>{$("#tname").dataset.t="";sync()};$("#tc").onchange=()=>{$("#tname").dataset.t="";sync()};$("#tname").oninput=()=>$("#tname").dataset.t="1";sync();
+  $("#tgo").onclick=()=>{try{const c=$("#tc").value,op=$("#to").value,res=transformValues(d,c,op,+$("#tn").value),over=$("#tover").checked;snap(d,`Transformasi ${op} pada '${c}'`);
+    if(Array.isArray(res)){const nm=over?c:uniqName(d,$("#tname").value.trim()||`${c}_${op}`);if(!d.cols.includes(nm))d.cols.push(nm);d.rows.forEach((r,i)=>r[nm]=res[i]);toast(over?`Kolom '${c}' diubah`:`Kolom '${nm}' ditambahkan`)}
+    else{Object.entries(res).forEach(([nm,arr])=>{const m=uniqName(d,nm);d.cols.push(m);d.rows.forEach((r,i)=>r[m]=arr[i])});toast(`${Object.keys(res).length} kolom one-hot ditambahkan`)}
+    D.tab="data";render()}catch(e){if(d.hist.length&&d.hist.at(-1).label.startsWith("Transformasi"))d.hist.pop();toast(e.message,true)}};
+  const fprev=()=>{try{const p=makePred(d,$("#fc").value,$("#fo").value,$("#fv").value);$("#fprev").textContent=`${d.rows.filter(p).length} dari ${d.rows.length} baris cocok.`}catch(e){$("#fprev").textContent=e.message}};
+  ["fc","fo","fv"].forEach(i=>$("#"+i).oninput=fprev);
+  const filt=keep=>{try{const p=makePred(d,$("#fc").value,$("#fo").value,$("#fv").value),n=d.rows.filter(p).length;if(!n&&keep)throw new Error("Tidak ada baris yang cocok; data tidak diubah.");
+    snap(d,`${keep?"Pertahankan":"Hapus"} baris: ${$("#fc").value} ${$("#fo").value} ${$("#fv").value}`);d.rows=d.rows.filter(r=>keep?p(r):!p(r));toast(`${keep?d.rows.length:n} baris ${keep?"dipertahankan":"dihapus"}`);render()}catch(e){toast(e.message,true)}};
+  $("#fkeep").onclick=()=>filt(true);$("#fdrop").onclick=()=>filt(false);
+  $("#rgo").onclick=()=>{try{const c=$("#rc").value,f=$("#rf").value,t=$("#rt").value,mode=$("#rm").value,num=kindOf(d,c)==="numeric";if(!f)throw new Error("Isi teks yang dicari.");let n=0;
+    const nv=num?Number(t.replace(",",".")):t;if(num&&t!==""&&isNaN(nv))throw new Error(`'${t}' bukan angka; kolom '${c}' numerik.`);
+    snap(d,`Ganti '${f}' di '${c}'`);d.rows.forEach(r=>{const v=r[c];if(isNull(v))return;if(mode==="eq"?String(v).trim()===f.trim():String(v).includes(f)){n++;r[c]=mode==="eq"?(t===""?null:nv):String(v).split(f).join(t)}});
+    if(!n){d.hist.pop();throw new Error("Tidak ada nilai yang cocok.")}toast(`${n} nilai diganti`);render()}catch(e){toast(e.message,true)}};
+  $("#ggo").onclick=()=>{try{const g=[$("#g1").value,$("#g2").value].filter(Boolean),v=$("#gv").value,a=$("#ga").value;if(new Set(g).size!==g.length)throw new Error("Kelompok 1 dan 2 harus berbeda.");
+    if(v&&a!=="count"&&a!=="nunique"&&kindOf(d,v)!=="numeric")throw new Error(`Kolom '${v}' bukan numerik; pakai agregasi 'count' atau 'nunique'.`);
+    const r=runQuery(d,{groupby:g,agg:v?{[v]:a}:{},limit:100000,max:100000});addSets([mk(`${d.name} · ringkasan`,{cols:r.cols,rows:r.rows})])}catch(e){toast(e.message,true)}};
+}
+
+function vPivot(d){
+  const o=n=>(n?'<option value="">—</option>':"")+d.cols.map(c=>`<option>${esc(c)}</option>`).join("");
+  V().innerHTML=`<div class="card"><h3>Pivot table</h3><div class="form"><label>Baris<select id="pi">${o()}</select></label><label>Kolom (opsional)<select id="pc2">${o(1)}</select></label><label>Nilai<select id="pv2">${o(1)}</select></label><label>Agregasi<select id="pa">${Object.keys(AGG).map(a=>`<option>${a}</option>`).join("")}</select></label><button class="primary" id="pg2">Hitung</button></div><div id="pout" style="margin-top:12px"></div></div>
+  <div class="card"><h3>Kolom rumus (seperti Excel)</h3><p class="muted">Tulis ekspresi dengan nama kolom. Contoh: <code>harga * jumlah</code>, <code>\`biaya iklan\` / 1000</code>, <code>Math.round(pendapatan / jumlah)</code>.</p>
+  <div class="form"><label>Nama kolom baru<input id="fn"></label><label style="flex:1;min-width:220px">Ekspresi<input id="fe"></label><button class="primary" id="fg">Tambah kolom</button></div></div>`;
+  $("#pg2").onclick=()=>{try{const r=pivot(d,$("#pi").value,$("#pc2").value||null,$("#pv2").value||null,$("#pa").value);$("#pout").innerHTML=tableHTML(r.cols,r.rows)+`<div class="tb" style="margin-top:8px"><span class="muted">${r.rows.length} baris hasil.</span><button id="pnew" class="sm">Jadikan dataset baru</button></div>`;
+    $("#pnew").onclick=()=>addSets([mk(`${d.name} · pivot`,{cols:r.cols,rows:r.rows.map(a=>Object.fromEntries(r.cols.map((c,i)=>[c,a[i]])))})])}catch(e){toast(e.message,true)}};
+  $("#fg").onclick=()=>{try{addFormula(d,$("#fn").value,$("#fe").value);toast("Kolom ditambahkan");D.tab="data";render()}catch(e){toast(e.message,true)}};
+}
+
+/* ---------- Studio grafik (tahap 2): ubah grafik dengan pratinjau langsung + penjelasan awam ---------- */
+const TYPES=[["bar","Batang","bandingkan kelompok"],["line","Garis","perubahan dari waktu ke waktu"],["pie","Lingkaran","porsi dari total"],["histogram","Histogram","sebaran nilai satu kolom"],["scatter","Titik","hubungan dua angka"],["box","Kotak","sebaran per kelompok"],["heatmap","Peta panas","korelasi semua kolom angka"]];
+const AGGN={sum:"Jumlah total",mean:"Rata-rata",median:"Nilai tengah (median)",count:"Banyaknya baris",min:"Terkecil",max:"Terbesar",nunique:"Banyak nilai berbeda"};
+function aggLbl(a,y){return y&&a&&a!=="count"?`${(AGGN[a]||a).toLowerCase()} ${y}`:"banyaknya baris"}
+const FIELDS={bar:{x:["Kelompokkan menurut",["categorical","boolean"]],y:["Angka yang dihitung",["numeric"],1],agg:1,sort:1,top:1,labels:1,hue:1},
+ line:{x:["Sumbu waktu / urutan",["datetime","numeric"]],y:["Angka yang dilihat",["numeric"]],agg:1,labels:1,hue:1},
+ pie:{x:["Bagi menurut",["categorical","boolean"]],y:["Angka yang dihitung",["numeric"],1],agg:1,labels:1},
+ histogram:{x:["Kolom yang dilihat sebarannya",["numeric","categorical"]],hue:1},
+ scatter:{x:["Angka di sumbu mendatar",["numeric"]],y:["Angka di sumbu tegak",["numeric"]],color:["Warnai titik menurut",["categorical","boolean"],1],hue:1},
+ box:{y:["Angka yang dilihat sebarannya",["numeric"]],x:["Pisahkan per kelompok",["categorical","boolean"],1],hue:1},
+ heatmap:{}};
+const READ={bar:"Batang yang lebih tinggi berarti nilainya lebih besar. Bandingkan tinggi batang antar kelompok.",line:"Ikuti garis dari kiri ke kanan: naik berarti bertambah, turun berarti berkurang.",pie:"Makin besar irisan, makin besar porsinya terhadap total. Cocok untuk sedikit kategori.",histogram:"Tiap batang menunjukkan berapa banyak data yang nilainya jatuh di rentang itu. Batang tertinggi = nilai yang paling umum.",scatter:"Tiap titik adalah satu baris data. Bila titik membentuk pola miring, kedua angka saling berkaitan.",box:"Garis di tengah kotak adalah nilai tengah. Kotak memuat separuh data; titik di luar garis adalah nilai ekstrem.",heatmap:"Merah = naik bersama, biru = berlawanan arah, pucat = tidak berkaitan. Angka mendekati 1 atau -1 berarti hubungan kuat."};
+function openInStudio(spec){const d=ds();if(!d)return;d.meta.ed={...spec};if(D.tab!=="charts"){D.tab="charts";render()}else studio(d);setTimeout(()=>{const s=$("#studio");if(s)s.scrollIntoView({behavior:"smooth",block:"start"})},60)}
+function studio(d){
+  const box=$("#studio");if(!box)return;
+  const K={};d.cols.forEach(c=>K[c]=kindOf(d,c));const suit=ks=>d.cols.filter(c=>ks.includes(K[c]));
+  let s=d.meta.ed;
+  if(!s||!FIELDS[s.type]){const C=suit(["categorical"]),N=suit(["numeric"]);s=d.meta.ed=C.length&&N.length?{type:"bar",x:C[0],y:N[0],agg:"sum"}:N.length?{type:"histogram",x:N[0]}:{type:"bar",x:d.cols[0],agg:"count"}}
+  const fix=tc=>{const F=FIELDS[s.type];for(const k of["x","y","color"]){const f=F[k];if(!f){s[k]=null;continue}const ok=suit(f[1]);if(s[k]&&(!d.cols.includes(s[k])||(tc&&!ok.includes(s[k]))))s[k]=null;if(!s[k]&&!f[2])s[k]=ok[0]||d.cols[0]}
+    if(s.type==="scatter"&&s.x===s.y)s.y=suit(["numeric"]).find(c=>c!==s.x)||s.y;
+    if(F.agg){if(!s.y)s.agg="count";else if(!s.agg||s.agg==="count")s.agg="sum"}};
+  const opt=k=>{const f=FIELDS[s.type][k],ok=suit(f[1]),rest=d.cols.filter(c=>!ok.includes(c)),o=c=>`<option ${c===s[k]?"selected":""}>${esc(c)}</option>`;
+    return(f[2]?'<option value="">— tidak ada —</option>':"")+(ok.length?`<optgroup label="Cocok">${ok.map(o).join("")}</optgroup>`:"")+(rest.length?`<optgroup label="Lainnya">${rest.map(o).join("")}</optgroup>`:"")};
+  const ctl=()=>{const F=FIELDS[s.type];return`<label>Jenis grafik<select data-k="type">${TYPES.map(([k,l,h])=>`<option value="${k}" ${k===s.type?"selected":""}>${l} — ${h}</option>`).join("")}</select></label>
+    ${["x","y","color"].filter(k=>F[k]).map(k=>`<label>${F[k][0]}${F[k][2]?" (opsional)":""}<select data-k="${k}">${opt(k)}</select></label>`).join("")}
+    ${F.agg&&s.y?`<label>Cara menghitung<select data-k="agg">${Object.entries(AGGN).map(([k,l])=>`<option value="${k}" ${k===s.agg?"selected":""}>${l}</option>`).join("")}</select></label>`:""}
+    ${F.sort?`<label>Urutkan<select data-k="sort">${[["desc","Terbesar dulu"],["asc","Terkecil dulu"],["label","Menurut nama"]].map(([k,l])=>`<option value="${k}" ${k===(s.sort||"desc")?"selected":""}>${l}</option>`).join("")}</select></label>`:""}
+    ${F.top?`<label>Jumlah kelompok ditampilkan (maks.)<input data-k="top" type="number" min="1" max="50" value="${s.top||20}"></label>`:""}
+    <label>Judul<input data-k="title" value="${esc(s.title||"")}" placeholder="otomatis"></label>
+    ${F.labels?`<label class="chk"><input type="checkbox" data-k="labels" ${s.labels?"checked":""}> Tampilkan angka di grafik</label>`:""}
+    ${F.hue&&!(s.type==="scatter"&&s.color)?`<div class="lbl">Warna</div><div class="sw">${PAL.map(h=>`<button data-hue="${h}" style="background:${h}" class="${(s.hue||PAL[0])===h?"on":""}" aria-label="Warna ${h}"></button>`).join("")}</div>`:""}`};
+  box.innerHTML=`<h3>Studio grafik</h3><p class="muted" style="margin-top:0">Ubah pilihan di kiri, grafik langsung berubah dan penjelasannya ikut diperbarui. Klik <b>✏️ Ubah grafik</b> pada grafik mana pun untuk membukanya di sini.</p>
+   <div class="studio"><div class="ctl" id="edctl"></div><div><div id="edmsg" hidden></div><div id="edplot" style="min-height:340px"></div><div class="row" style="justify-content:flex-end;margin-top:6px"><button class="sm" id="edreset">Mulai ulang</button><button class="sm primary" id="edpin">📌 Simpan ke Cerita</button></div></div><div class="expl" id="edexp"></div></div>`;
+  let cur=null;
+  const paint=()=>{$("#edctl").innerHTML=ctl()};
+  const draw=()=>{const plot=$("#edplot"),msg=$("#edmsg");try{cur=buildChart(d,s);msg.hidden=true;plot.hidden=false;if(window.Plotly)Plotly.react(plot,cur.data,cur.layout,{responsive:true,displaylogo:false});else plot.innerHTML='<p class="muted">Pustaka grafik belum termuat. Periksa koneksi internet lalu muat ulang.</p>';explainInto(d,cur)}
+    catch(e){cur=null;msg.hidden=false;msg.innerHTML=`<div class="ins"><b>Grafik belum bisa dibuat.</b><small>${esc(e.message)} Coba ganti kolom atau jenis grafik.</small></div>`;plot.hidden=true;$("#edexp").innerHTML='<h4>Apa yang terlihat?</h4><p class="muted">Penjelasan muncul setelah grafik berhasil dibuat.</p>'}};
+  const onEd=e=>{const el=e.target,k=el.dataset.k;if(!k)return;if(e.type==="input"&&el.tagName==="SELECT")return;
+    if(k==="labels")s.labels=el.checked;else if(k==="top")s.top=Math.max(1,Math.min(50,+el.value||20));
+    else{const v=el.value||null;if(k==="y"&&v&&!s.y&&FIELDS[s.type].agg)s.agg="sum";s[k]=v;if(k==="y"&&!v&&FIELDS[s.type].agg)s.agg="count"}
+    if(k==="type"){fix(true);paint()}else if(k==="y"||k==="color")paint();draw()};
+  $("#edctl").onchange=onEd;$("#edctl").oninput=onEd;
+  $("#edctl").onclick=e=>{const b=e.target.closest("[data-hue]");if(b){s.hue=b.dataset.hue;paint();draw()}};
+  $("#edreset").onclick=()=>{d.meta.ed=null;studio(d)};
+  $("#edpin").onclick=()=>{if(!cur)return toast("Grafik belum berhasil dibuat.",true);(d.story||=[]).push({spec:{...s,title:cur.title},why:"",note:""});const s3=$('[data-s="s3"] b');if(s3)s3.innerHTML=`3. Cerita <span class="pill">${d.story.length}</span>`;toast(`Grafik masuk ke Cerita (${d.story.length} grafik)`)};
+  fix(false);paint();draw();
+}
+function explain(d,c){const s=c.spec,t=s.type,f=v=>esc(fmt(+(+v).toFixed(2))),o=[];
+ try{
+  if(t==="bar"||t==="line"||(t==="histogram"&&c.data[0].type==="bar")){const xs=c.data[0].x.map(String),ys=c.data[0].y.map(Number);if(!ys.length)return o;
+   const hi=ys.indexOf(Math.max(...ys)),lo=ys.indexOf(Math.min(...ys)),what=t==="histogram"?"banyaknya baris":aggLbl(s.agg,s.y);
+   if(t==="line"){const a=ys[0],b=ys.at(-1),ch=a?100*(b-a)/Math.abs(a):NaN;
+     o.push(`Dari <b>${esc(xs[0])}</b> sampai <b>${esc(xs.at(-1))}</b>, ${esc(what)} ${b>a?"naik":b<a?"turun":"tetap"} dari ${f(a)} menjadi ${f(b)}${isFinite(ch)?` (${ch>0?"+":""}${ch.toFixed(0)}%)`:""}.`);
+     o.push(`Titik tertinggi di <b>${esc(xs[hi])}</b> (${f(ys[hi])}), terendah di <b>${esc(xs[lo])}</b> (${f(ys[lo])}).`);
+     if(ys.length>=4){const r=corr(ys.map((_,i)=>i),ys);o.push(!isFinite(r)||Math.abs(r)<.3?"Secara umum tidak ada arah naik atau turun yang jelas; naik-turunnya lebih mirip fluktuasi.":`Secara umum polanya cenderung <b>${r>0?"naik":"turun"}</b>.`)}
+     const m=mean(ys),sd=std(ys);if(m&&sd/Math.abs(m)>.5)o.push("Naik-turunnya cukup tajam. Periksa apakah ada periode dengan data sangat sedikit.")}
+   else{o.push(`<b>${esc(xs[hi])}</b> paling tinggi (${f(ys[hi])})${xs.length>1?`, <b>${esc(xs[lo])}</b> paling rendah (${f(ys[lo])})`:""}.`);
+     if(xs.length>1&&ys[lo]>0)o.push(`Yang tertinggi sekitar <b>${(ys[hi]/ys[lo]).toFixed(1)}×</b> yang terendah.`);
+     const tot=sum(ys);if(tot>0&&(t==="histogram"||!s.y||["sum","count"].includes(s.agg))&&xs.length>2)o.push(`${esc(xs[hi])} mengambil <b>${Math.round(100*ys[hi]/tot)}%</b> dari total yang ditampilkan.`);
+     if(xs.length>2){const m=mean(ys),sd=std(ys);o.push(m&&sd/Math.abs(m)<.1?"Selisih antar kelompok kecil, jadi kelompok-kelompok ini relatif mirip.":"Selisih antar kelompok cukup jelas.")}
+     if(t==="bar"&&s.y&&s.agg==="sum")o.push("Total ikut dipengaruhi banyaknya baris tiap kelompok. Ganti <i>Cara menghitung</i> ke Rata-rata untuk perbandingan yang lebih adil.")}}
+  else if(t==="histogram"){const v=numVals(d,s.x);if(v.length<3)return o;const S=sorted(v),q1=quant(S,.25),q3=quant(S,.75),md=quant(S,.5),m=mean(v),sk=skew(v);
+   o.push(`Nilai '${esc(s.x)}' berkisar dari ${f(S[0])} sampai ${f(S.at(-1))}.`);o.push(`Separuh data berada di antara <b>${f(q1)}</b> dan <b>${f(q3)}</b>, dengan nilai tengah ${f(md)}.`);
+   o.push(Math.abs(sk)>=1?`Sebarannya miring ke ${sk>0?"kanan: ada sedikit nilai yang jauh lebih besar":"kiri: ada sedikit nilai yang jauh lebih kecil"}. Rata-rata (${f(m)}) jadi kurang mewakili; lebih aman pakai nilai tengah.`:"Sebarannya cukup seimbang, jadi rata-rata dan nilai tengah hampir sama.");
+   const[lo,hi]=iqrB(v),n=v.filter(x=>x<lo||x>hi).length;if(n)o.push(`Ada <b>${n}</b> nilai ekstrem (di bawah ${f(lo)} atau di atas ${f(hi)}).`)}
+  else if(t==="pie"){const L=c.data[0].labels.map(String),W=c.data[0].values.map(Number),tot=sum(W);if(!tot)return o;const i=W.indexOf(Math.max(...W));
+   o.push(`<b>${esc(L[i])}</b> adalah porsi terbesar: <b>${Math.round(100*W[i]/tot)}%</b> dari total.`);if(L.length>=3){const top=[...W].sort((a,b)=>b-a);o.push(`Tiga bagian terbesar menguasai ${Math.round(100*(top[0]+top[1]+top[2])/tot)}% dari total.`)}
+   if(L.length>6)o.push("Kategorinya banyak; grafik Batang biasanya lebih mudah dibaca.")}
+  else if(t==="scatter"){const X=c.data.flatMap(tr=>tr.x),Y=c.data.flatMap(tr=>tr.y),r=corr(X,Y);if(!isFinite(r))return o;const a=Math.abs(r),w=a<.2?"hampir tidak ada":a<.4?"lemah":a<.7?"sedang":"kuat";
+   o.push(`Hubungan '${esc(s.x)}' dan '${esc(s.y)}' <b>${w}</b> (r = ${r.toFixed(2)}).`);if(a>=.2)o.push(r>0?`Makin besar ${esc(s.x)}, ${esc(s.y)} cenderung ikut makin besar.`:`Makin besar ${esc(s.x)}, ${esc(s.y)} cenderung makin kecil.`);
+   o.push("Ingat: saling berkaitan belum tentu saling menyebabkan.");o.push(`Grafik ini memuat ${X.length.toLocaleString("id-ID")} titik.`)}
+  else if(t==="box"){const g=c.data.map(tr=>[tr.name,(tr.y||[]).map(Number)]).filter(([,a])=>a.length);if(!g.length)return o;const md=g.map(([k,a])=>[k,median(a)]).sort((a,b)=>b[1]-a[1]);
+   o.push(md.length>1?`Nilai tengah tertinggi di <b>${esc(md[0][0])}</b> (${f(md[0][1])}), terendah di <b>${esc(md.at(-1)[0])}</b> (${f(md.at(-1)[1])}).`:`Nilai tengah '${esc(s.y)}' adalah ${f(md[0][1])}.`);
+   const all=g.flatMap(([,a])=>a),[lo,hi]=iqrB(all),n=all.filter(x=>x<lo||x>hi).length;if(n)o.push(`Ada <b>${n}</b> titik di luar rentang wajar; cek apakah itu salah input.`);
+   const w=g.map(([k,a])=>{const S=sorted(a);return[k,quant(S,.75)-quant(S,.25)]}).sort((a,b)=>b[1]-a[1]);if(w.length>1)o.push(`Kelompok <b>${esc(w[0][0])}</b> paling bervariasi (kotaknya paling lebar).`)}
+  else if(t==="heatmap"){const z=c.data[0].z,x=c.data[0].x,P=[];for(let i=0;i<x.length;i++)for(let j=i+1;j<x.length;j++)if(isFinite(z[i][j]))P.push([x[i],x[j],z[i][j]]);P.sort((a,b)=>Math.abs(b[2])-Math.abs(a[2]));
+   P.slice(0,3).forEach(([a,b,r])=>o.push(`'${esc(a)}' dan '${esc(b)}': hubungan ${Math.abs(r)>=.7?"kuat":Math.abs(r)>=.4?"sedang":"lemah"}, ${r>0?"searah":"berlawanan arah"} (${r.toFixed(2)}).`));if(P.length)o.push("Pasangan yang kuat layak dilihat lebih dekat dengan grafik Titik.")}
+ }catch{}
+ return o}
+async function aiExplain(d,c,pts){
+  const tr=c.data.slice(0,6).map(t=>({nama:t.name||null,x:(t.x||t.labels||[]).slice(0,30),y:(t.y||t.values||[]).slice(0,30)}));
+  const res=await sampleFn(`Kamu membantu mahasiswa menjelaskan grafik kepada orang awam. Grafik: "${c.title}" (jenis ${c.spec.type}) dari data "${d.name}". Temuan yang sudah dihitung aplikasi:\n${pts.map(p=>"- "+p.replace(/<[^>]+>/g,"")).join("\n")}\n${["bar","line","pie"].includes(c.spec.type)?"Titik data: "+JSON.stringify(tr)+"\n":""}Tulis 3 sampai 4 kalimat Bahasa Indonesia sederhana: apa pesan utama grafik ini, satu hal yang perlu diwaspadai saat menafsirkannya, dan satu pertanyaan lanjutan yang layak dicek. Jangan mengarang angka di luar data di atas. Balas teks biasa tanpa markdown.`,{cache:false});
+  return String(res.text||"").trim()}
+function explainInto(d,c){const el=$("#edexp");if(!el)return;const pts=explain(d,c);
+  el.innerHTML=`<h4>Apa yang terlihat?</h4>${pts.length?`<ul>${pts.map(p=>`<li>${p}</li>`).join("")}</ul>`:'<p class="muted">Belum ada pola menonjol.</p>'}<p class="muted" style="font-size:12px"><b>Cara membaca:</b> ${READ[c.spec.type]||""}</p>${sampleFn?'<button class="sm" id="edai">Minta AI menjelaskan</button><div id="edaiout"></div>':""}`;
+  const b=$("#edai");if(b)b.onclick=async()=>{b.disabled=true;b.textContent="AI sedang membaca grafik…";try{const t=await aiExplain(d,c,pts);$("#edaiout").innerHTML=`<div class="msg a" style="margin:8px 0 0">${esc(t)}</div>`;b.remove()}catch(e){b.disabled=false;b.textContent="Minta AI menjelaskan";toast(e.code==="not_granted"?"Permintaan ke AI ditolak.":(e.message||"Gagal menghubungi AI"),true)}}}
+
+/* ---------- Analisis AI (tahap 3): model machine learning yang berjalan di browser ---------- */
+function rng(seed){let s=seed>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const plain=s=>String(s).replace(/<[^>]+>/g,"");
+function mlNumCols(d){const n=d.rows.length;return d.cols.filter(c=>{if(kindOf(d,c)!=="numeric")return false;const v=nums(d.rows.map(r=>cleanNum(r[c]))),u=new Set(v).size;if(u<=1)return false;if(v.length>=10&&u>=.98*n&&v.every(Number.isInteger))return false;return true})}
+function mlCatCols(d,max){return d.cols.filter(c=>{const k=kindOf(d,c);if(k!=="categorical"&&k!=="boolean")return false;const u=new Set(d.rows.map(r=>r[c]).filter(v=>!isNull(v)).map(String)).size;return u>=2&&u<=max})}
+function numMatrix(d,cols){const raw=cols.map(c=>{const a=d.rows.map(r=>cleanNum(r[c])),f=a.filter(isFinite),md=f.length?median(f):0;return a.map(v=>isFinite(v)?v:md)});const mu=raw.map(a=>mean(a)),sd=raw.map(a=>std(a)||1);return{X:d.rows.map((_,i)=>cols.map((_,j)=>(raw[j][i]-mu[j])/sd[j])),raw}}
+function colPick(id,cols,sel,open){return`<details class="pick"${open?" open":""}><summary>${sel.length} dari ${cols.length} kolom ▾</summary><div>${cols.map(c=>`<label class="chk"><input type="checkbox" data-pk="${id}" value="${esc(c)}" ${sel.includes(c)?"checked":""}> ${esc(c)}</label>`).join("")}</div></details>`}
+function pickHandler(box,id,st,key,rerun,min){box.onchange=e=>{const el=e.target;if(el.dataset.pk!==id)return;const sel=[...box.querySelectorAll(`[data-pk="${id}"]:checked`)].map(x=>x.value);if(sel.length<min){el.checked=true;return toast(`Pilih minimal ${min} kolom.`,true)}st[key]=sel;st.po=true;rerun()}}
+function pinFig(d,fig,why){(d.story||=[]).push({fig:{title:fig.title,data:fig.data,layout:fig.layout},why,note:""});const s3=$('[data-s="s3"] b');if(s3)s3.innerHTML=`3. Cerita <span class="pill">${d.story.length}</span>`;toast(`Masuk ke Cerita (${d.story.length} grafik)`)}
+function aiBtn(b,out,prompt){if(!b)return;b.onclick=async()=>{b.disabled=true;const t0=b.textContent;b.textContent="AI sedang membaca hasil…";
+  try{const r=await sampleFn(prompt()+"\n\nJelaskan untuk orang awam dalam 3 sampai 5 kalimat Bahasa Indonesia sederhana: apa artinya, apa yang perlu diwaspadai, dan satu langkah lanjutan yang masuk akal. Jangan mengarang angka di luar data di atas. Teks biasa tanpa markdown.",{cache:false});out.innerHTML=`<div class="msg a">${esc(String(r.text||"").trim())}</div>`;b.remove()}
+  catch(e){b.disabled=false;b.textContent=t0;toast(e.code==="not_granted"?"Permintaan ke AI ditolak.":(e.message||"Gagal menghubungi AI"),true)}}}
+function addMlCol(d,base,vals,label){snap(d,label);const nm=uniqName(d,base);d.cols.push(nm);d.rows.forEach((r,i)=>r[nm]=vals[i]);toast(`Kolom '${nm}' ditambahkan. Pakai di Studio grafik, misalnya sebagai kelompok.`);render()}
+
+/* Isolation Forest: baris yang cepat terisolasi oleh potongan acak = janggal. Skor 0..1. */
+function iforest(X,trees=100,psiMax=256){const n=X.length,p=X[0].length,r=rng(7),psi=Math.min(psiMax,n),lim=Math.ceil(Math.log2(psi)),cf=m=>m>2?2*(Math.log(m-1)+.5772156649)-2*(m-1)/m:m===2?1:0;
+  const build=(idx,h)=>{if(h>=lim||idx.length<=1)return{s:idx.length};const q=Math.floor(r()*p);let lo=Infinity,hi=-Infinity;for(const i of idx){const v=X[i][q];if(v<lo)lo=v;if(v>hi)hi=v}if(lo===hi)return{s:idx.length};const sp=lo+r()*(hi-lo),L=[],R=[];for(const i of idx)(X[i][q]<sp?L:R).push(i);return{q,sp,lt:build(L,h+1),rt:build(R,h+1)}};
+  const T=[];for(let t=0;t<trees;t++){const all=[...Array(n).keys()];for(let i=0;i<psi;i++){const j=i+Math.floor(r()*(n-i));[all[i],all[j]]=[all[j],all[i]]}T.push(build(all.slice(0,psi),0))}
+  const path=(x,nd,h)=>nd.s!==undefined?h+cf(nd.s):path(x,x[nd.q]<nd.sp?nd.lt:nd.rt,h+1),c0=cf(psi)||1;
+  return X.map(x=>{let s=0;for(const t of T)s+=path(x,t,0);return 2**(-(s/T.length)/c0)})}
+/* K-means dengan inisialisasi k-means++ dan beberapa kali ulang. */
+function kmeans(X,k){const r=rng(3),n=X.length,p=X[0].length,dist=(a,b)=>{let s=0;for(let j=0;j<p;j++)s+=(a[j]-b[j])**2;return s};let best=null;
+  for(let rs=0;rs<4;rs++){const C=[X[Math.floor(r()*n)].slice()];while(C.length<k){const D2=X.map(x=>Math.min(...C.map(c=>dist(x,c)))),t=r()*sum(D2);let a=0,i=0;for(;i<n-1;i++){a+=D2[i];if(a>=t)break}C.push(X[i].slice())}
+    const lab=new Array(n).fill(-1);for(let it=0;it<60;it++){let ch=false;for(let i=0;i<n;i++){let bi=0,bd=Infinity;for(let c=0;c<k;c++){const v=dist(X[i],C[c]);if(v<bd){bd=v;bi=c}}if(lab[i]!==bi){lab[i]=bi;ch=true}}if(!ch)break;
+      for(let c=0;c<k;c++){const m=new Array(p).fill(0);let cnt=0;for(let i=0;i<n;i++)if(lab[i]===c){cnt++;for(let j=0;j<p;j++)m[j]+=X[i][j]}if(cnt)C[c]=m.map(v=>v/cnt)}}
+    const sse=sum(X.map((x,i)=>dist(x,C[lab[i]])));if(!best||sse<best.sse)best={lab,C,sse}}return best}
+function silhouette(X,lab,k){const r=rng(5),n=X.length,idx=n<=600?[...Array(n).keys()]:Array.from({length:600},()=>Math.floor(r()*n)),dist=(a,b)=>{let s=0;for(let j=0;j<a.length;j++)s+=(a[j]-b[j])**2;return Math.sqrt(s)};
+  return mean(idx.map(i=>{const dd=new Array(k).fill(0),cnt=new Array(k).fill(0);for(const j of idx){if(j===i)continue;dd[lab[j]]+=dist(X[i],X[j]);cnt[lab[j]]++}const a=cnt[lab[i]]?dd[lab[i]]/cnt[lab[i]]:0;let b=Infinity;for(let c=0;c<k;c++)if(c!==lab[i]&&cnt[c])b=Math.min(b,dd[c]/cnt[c]);return isFinite(b)&&Math.max(a,b)?(b-a)/Math.max(a,b):0}))}
+/* Matriks fitur: angka distandarkan, kategori di-one-hot. */
+function design(feats,rows,isNumF){const cols=[],groups=[];
+  for(const f of feats){if(isNumF(f)){const v=rows.map(r=>cleanNum(r[f])),ok=v.filter(isFinite),md=ok.length?median(ok):0,fv=v.map(x=>isFinite(x)?x:md),m=mean(fv),s=std(fv)||1;groups.push({name:f,num:true,idx:[cols.length]});cols.push(fv.map(x=>(x-m)/s))}
+    else{const lv=[...new Set(rows.map(r=>r[f]).filter(v=>!isNull(v)).map(String))].sort(),g={name:f,num:false,idx:[],levels:lv};lv.forEach(l=>{g.idx.push(cols.length);cols.push(rows.map(r=>String(r[f])===l?1:0))});groups.push(g)}}
+  return{X:rows.map((_,i)=>cols.map(c=>c[i])),groups}}
+function solve(A,b){const n=b.length;A=A.map((row,i)=>[...row,b[i]]);for(let c=0;c<n;c++){let m=c;for(let q=c+1;q<n;q++)if(Math.abs(A[q][c])>Math.abs(A[m][c]))m=q;[A[c],A[m]]=[A[m],A[c]];const pv=A[c][c]||1e-12;for(let q=0;q<n;q++){if(q===c)continue;const f=A[q][c]/pv;if(f)for(let k=c;k<=n;k++)A[q][k]-=f*A[c][k]}}return A.map((row,i)=>row[n]/(row[i]||1e-12))}
+function ridge(X,y,lam){const p=X[0].length+1,A=Array.from({length:p},()=>new Array(p).fill(0)),b=new Array(p).fill(0);for(let i=0;i<X.length;i++){const x=[1,...X[i]];for(let a=0;a<p;a++){b[a]+=x[a]*y[i];for(let c=0;c<p;c++)A[a][c]+=x[a]*x[c]}}for(let a=1;a<p;a++)A[a][a]+=lam;return solve(A,b)}
+const predLin=(w,x)=>{let s=w[0];for(let j=0;j<x.length;j++)s+=x[j]*w[j+1];return s};
+const r2=(y,p)=>{const m=mean(y),ss=sum(y.map(v=>(v-m)**2));return ss?1-sum(y.map((v,i)=>(v-p[i])**2))/ss:0};
+function softmaxFit(X,y,K,it=150,lr=.5,lam=.01){const n=X.length,Xb=X.map(x=>[1,...x]),p=Xb[0].length,W=Array.from({length:K},()=>new Array(p).fill(0));
+  for(let t=0;t<it;t++){const G=Array.from({length:K},()=>new Array(p).fill(0));for(let i=0;i<n;i++){const x=Xb[i],z=W.map(w=>{let s=0;for(let j=0;j<p;j++)s+=w[j]*x[j];return s}),mx=Math.max(...z),e=z.map(v=>Math.exp(v-mx)),se=sum(e);for(let k=0;k<K;k++){const g=e[k]/se-(y[i]===k?1:0);if(g)for(let j=0;j<p;j++)G[k][j]+=g*x[j]}}
+    for(let k=0;k<K;k++)for(let j=0;j<p;j++)W[k][j]-=lr*(G[k][j]/n+(j?lam*W[k][j]:0))}return W}
+const predCls=(W,x)=>{let b=0,bv=-Infinity;W.forEach((w,k)=>{let v=w[0];for(let j=0;j<x.length;j++)v+=w[j+1]*x[j];if(v>bv){bv=v;b=k}});return b};
+
+function vML(d){
+  V().innerHTML=`<div class="card"><h3>Analisis AI (machine learning)</h3><p class="muted" style="margin-top:0">Tiga model machine learning dijalankan langsung di browser pada seluruh data. AI (LLM) tidak menghitung apa pun di sini; ia hanya membantu menjelaskan hasilnya dalam bahasa sehari-hari.</p>
+   <div class="mlhow"><div><b>1. Deteksi anomali</b>Isolation Forest, tanpa label (unsupervised). Mencari baris yang janggal dari gabungan banyak kolom.</div><div><b>2. Segmentasi</b>K-means clustering, tanpa label. Mengelompokkan baris yang mirip; jumlah kelompok dipilih dengan skor silhouette.</div><div><b>3. Faktor berpengaruh</b>Regresi ridge atau regresi logistik (supervised). Diuji pada 20% data yang tidak dipakai belajar, lalu pentingnya tiap kolom diukur dengan permutation importance.</div></div></div>
+   <div class="card" id="ml-a"></div><div class="card" id="ml-c"></div><div class="card" id="ml-f"></div>`;
+  [[mlAnomaly,"ml-a"],[mlCluster,"ml-c"],[mlFactors,"ml-f"]].forEach(([fn,id])=>{const b=$("#"+id);try{fn(d,b)}catch(e){b.innerHTML=`<p class="muted">Model gagal dijalankan: ${esc(e.message)}</p>`}});
+}
+function mlAnomaly(d,box){
+  const cols=mlNumCols(d);if(cols.length<2){box.innerHTML='<h3>1. Deteksi anomali</h3><p class="muted">Butuh minimal 2 kolom angka.</p>';return}
+  const st=d.meta.mlA||(d.meta.mlA={pct:5,cols:cols.slice(0,8)});st.cols=st.cols.filter(c=>cols.includes(c));if(st.cols.length<2)st.cols=cols.slice(0,8);
+  box.innerHTML=`<h3>1. Deteksi anomali <span class="tag">Isolation Forest</span></h3><p class="muted" style="margin-top:0">Mencari baris yang <b>janggal bila dilihat dari beberapa kolom sekaligus</b>. Model memotong data secara acak berulang kali; baris yang paling cepat terpisah dari yang lain adalah yang paling berbeda.</p>
+   <div class="form"><div class="fld"><span>Kolom yang diperiksa</span>${colPick("a",cols,st.cols,st.po)}</div><label>Tandai sebagai janggal<select id="a-pct">${[1,3,5,10].map(p=>`<option value="${p}" ${p===st.pct?"selected":""}>${p}% baris paling janggal</option>`).join("")}</select></label></div><div id="a-out" style="margin-top:12px"></div>`;
+  st.po=false;$("#a-pct",box).onchange=e=>{st.pct=+e.target.value;mlAnomaly(d,box)};pickHandler(box,"a",st,"cols",()=>mlAnomaly(d,box),2);
+  const out=$("#a-out",box),{X,raw}=numMatrix(d,st.cols);if(X.length<20){out.innerHTML='<p class="muted">Butuh minimal 20 baris.</p>';return}
+  const sc=iforest(X),ord=X.map((_,i)=>i).sort((a,b)=>sc[b]-sc[a]),k=Math.max(1,Math.round(X.length*st.pct/100)),bad=ord.slice(0,k),flag=new Set(bad);
+  const why=i=>X[i].map((v,j)=>[st.cols[j],v]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,2).filter(q=>Math.abs(q[1])>=1).map(([c,v])=>`${c} ${v>0?"sangat tinggi":"sangat rendah"}`).join(", ")||"kombinasi nilai yang tidak biasa";
+  const imp=st.cols.map((_,j)=>[j,mean(bad.map(i=>Math.abs(X[i][j])))]).sort((a,b)=>b[1]-a[1]),ja=imp[0][0],jb=imp[1][0],norm=X.map((_,i)=>i).filter(i=>!flag.has(i));
+  const fig={title:`Baris janggal: ${st.cols[ja]} vs ${st.cols[jb]}`,data:[{type:"scattergl",mode:"markers",name:"Normal",x:norm.map(i=>raw[ja][i]),y:norm.map(i=>raw[jb][i]),marker:{size:6,opacity:.45,color:PAL[0]}},{type:"scattergl",mode:"markers",name:"Janggal",x:bad.map(i=>raw[ja][i]),y:bad.map(i=>raw[jb][i]),marker:{size:11,color:PAL[3],symbol:"x"}}]};fig.layout=layout(fig.title,st.cols[ja],st.cols[jb]);
+  const top=ord.slice(0,10);
+  out.innerHTML=`<p class="big">Model menandai <b>${k}</b> dari ${X.length.toLocaleString("id-ID")} baris sebagai janggal.</p><div class="grid"><div class="plot" style="min-height:320px"></div><div><h4 style="margin:0 0 6px">10 baris paling janggal</h4><div class="tw" style="max-height:330px"><table><tr><th>Baris</th><th>Skor</th><th>Alasan utama</th>${st.cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>${top.map(i=>`<tr><td class="rn">${d.rows[i]._id}</td><td class="n">${sc[i].toFixed(2)}</td><td>${esc(why(i))}</td>${st.cols.map(c=>`<td class="n">${esc(fmt(d.rows[i][c]))}</td>`).join("")}</tr>`).join("")}</table></div></div></div>
+   <p class="muted" style="font-size:12px">Skor 0–1: makin mendekati 1 makin janggal. Janggal belum tentu salah: bisa salah input, bisa juga kejadian istimewa yang layak diselidiki. Grafik memakai dua kolom yang paling membedakan baris janggal.</p>
+   <div class="row"><button id="a-col">Simpan hasil sebagai kolom "anomali"</button><button id="a-pin">📌 Simpan ke Cerita</button>${sampleFn?'<button id="a-ai">Minta AI menjelaskan</button>':""}</div><div id="a-aiout" style="margin-top:8px"></div>`;
+  plotInto($(".plot",out),fig);
+  $("#a-col",out).onclick=()=>addMlCol(d,"anomali",X.map((_,i)=>flag.has(i)?"Janggal":"Normal"),"Kolom hasil deteksi anomali");
+  $("#a-pin",out).onclick=()=>pinFig(d,fig,`Isolation Forest menandai ${k} baris (${st.pct}%) paling janggal dari kolom ${st.cols.join(", ")}.`);
+  aiBtn($("#a-ai",out),$("#a-aiout",out),()=>`Hasil deteksi anomali (Isolation Forest) pada data "${d.name}" (${X.length} baris), kolom yang diperiksa: ${st.cols.join(", ")}. ${k} baris (${st.pct}%) ditandai janggal. Lima teratas:\n${top.slice(0,5).map(i=>`- baris ${d.rows[i]._id}, skor ${sc[i].toFixed(2)}, alasan: ${why(i)}; nilai: ${st.cols.map(c=>c+"="+d.rows[i][c]).join(", ")}`).join("\n")}`);
+}
+function mlCluster(d,box){
+  const cols=mlNumCols(d);if(cols.length<2){box.innerHTML='<h3>2. Segmentasi otomatis</h3><p class="muted">Butuh minimal 2 kolom angka.</p>';return}
+  const st=d.meta.mlC||(d.meta.mlC={k:0,cols:cols.slice(0,6)});st.cols=st.cols.filter(c=>cols.includes(c));if(st.cols.length<2)st.cols=cols.slice(0,6);
+  box.innerHTML=`<h3>2. Segmentasi otomatis <span class="tag">K-means</span></h3><p class="muted" style="margin-top:0">Mengelompokkan baris yang mirip satu sama lain menjadi beberapa <b>segmen</b>, tanpa diberi tahu kelompoknya lebih dulu. Berguna untuk menemukan tipe-tipe pelanggan, produk, atau transaksi.</p>
+   <div class="form"><div class="fld"><span>Kolom yang dipakai</span>${colPick("c",cols,st.cols,st.po)}</div><label>Jumlah segmen<select id="c-k"><option value="0">Otomatis</option>${[2,3,4,5,6].map(k=>`<option value="${k}" ${k===st.k?"selected":""}>${k}</option>`).join("")}</select></label></div><div id="c-out" style="margin-top:12px"></div>`;
+  st.po=false;$("#c-k",box).onchange=e=>{st.k=+e.target.value;mlCluster(d,box)};pickHandler(box,"c",st,"cols",()=>mlCluster(d,box),2);
+  const out=$("#c-out",box),{X,raw}=numMatrix(d,st.cols),n=X.length;if(n<20){out.innerHTML='<p class="muted">Butuh minimal 20 baris.</p>';return}
+  let k=st.k,res,sil;
+  if(!k){let best=null;for(let kk=2;kk<=6;kk++){const m=kmeans(X,kk),s=silhouette(X,m.lab,kk);if(!best||s>best.s)best={k:kk,m,s}}k=best.k;res=best.m;sil=best.s}else{res=kmeans(X,k);sil=silhouette(X,res.lab,k)}
+  const lab=res.lab,members=Array.from({length:k},()=>[]);lab.forEach((c,i)=>members[c].push(i));
+  const order=members.map((_,c)=>c).sort((a,b)=>members[b].length-members[a].length),name={};order.forEach((c,i)=>name[c]=`Segmen ${i+1}`);
+  const cats=mlCatCols(d,12);
+  const desc=c=>{const idx=members[c];if(!idx.length)return"kosong";const z=st.cols.map((col,j)=>[col,mean(idx.map(i=>X[i][j]))]).filter(q=>Math.abs(q[1])>=.5).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([col,v])=>`${col} ${v>0?(v>=1.2?"sangat tinggi":"tinggi"):(v<=-1.2?"sangat rendah":"rendah")}`);
+    const cd=[];for(const cc of cats){const f={},all={};d.rows.forEach((r,i)=>{const v=r[cc];if(isNull(v))return;all[v]=(all[v]||0)+1;if(lab[i]===c)f[v]=(f[v]||0)+1});const e=Object.entries(f).sort((a,b)=>b[1]-a[1])[0];if(!e)continue;const sh=e[1]/idx.length,ov=all[e[0]]/n;if(sh>=.6&&sh>=1.4*ov)cd.push(`kebanyakan ${cc} = ${e[0]}`)}
+    return[...z,...cd.slice(0,2)].join(", ")||"mendekati rata-rata di semua kolom"};
+  const F=st.cols.map((_,j)=>[j,sum(members.map(idx=>idx.length?idx.length*mean(idx.map(i=>X[i][j]))**2:0))]).sort((a,b)=>b[1]-a[1]),ja=F[0][0],jb=F[1][0];
+  const fig={title:`Segmen menurut ${st.cols[ja]} dan ${st.cols[jb]}`,data:order.map((c,i)=>({type:"scattergl",mode:"markers",name:name[c],x:members[c].map(q=>raw[ja][q]),y:members[c].map(q=>raw[jb][q]),marker:{size:7,opacity:.75,color:PAL[i%PAL.length]}}))};fig.layout=layout(fig.title,st.cols[ja],st.cols[jb]);
+  const qual=sil>=.5?"segmen terpisah dengan jelas":sil>=.25?"segmen cukup terpisah":"segmen saling tumpang tindih, jadi perlakukan sebagai gambaran kasar";
+  out.innerHTML=`<p class="big">Model menemukan <b>${k} segmen</b>${st.k?"":" (jumlahnya dipilih otomatis)"}. Skor pemisahan (silhouette) ${sil.toFixed(2)}: ${qual}.</p>
+   <div class="tw" style="margin-bottom:12px"><table><tr><th>Segmen</th><th>Jumlah baris</th><th>Ciri utama</th>${st.cols.map(c=>`<th>rata-rata ${esc(c)}</th>`).join("")}</tr>${order.map(c=>`<tr><td><b>${name[c]}</b></td><td class="n">${members[c].length} (${Math.round(100*members[c].length/n)}%)</td><td style="white-space:normal;min-width:220px">${esc(desc(c))}</td>${st.cols.map((_,j)=>`<td class="n">${esc(fmt(+mean(members[c].map(i=>raw[j][i])).toFixed(2)))}</td>`).join("")}</tr>`).join("")}</table></div>
+   <div class="plot" style="min-height:340px"></div>
+   <p class="muted" style="font-size:12px">"Tinggi" dan "rendah" dibandingkan dengan rata-rata seluruh data. Grafik memakai dua kolom yang paling membedakan segmen.</p>
+   <div class="row"><button id="c-col">Simpan hasil sebagai kolom "segmen"</button><button id="c-pin">📌 Simpan ke Cerita</button>${sampleFn?'<button id="c-ai">Minta AI menjelaskan</button>':""}</div><div id="c-aiout" style="margin-top:8px"></div>`;
+  plotInto($(".plot",out),fig);
+  $("#c-col",out).onclick=()=>addMlCol(d,"segmen",lab.map(c=>name[c]),"Kolom hasil segmentasi");
+  $("#c-pin",out).onclick=()=>pinFig(d,fig,`K-means membagi data menjadi ${k} segmen (silhouette ${sil.toFixed(2)}). `+order.map(c=>`${name[c]}: ${desc(c)}`).join("; ")+".");
+  aiBtn($("#c-ai",out),$("#c-aiout",out),()=>`Hasil segmentasi K-means pada data "${d.name}" (${n} baris), kolom: ${st.cols.join(", ")}. Ditemukan ${k} segmen, silhouette ${sil.toFixed(2)} (${qual}).\n${order.map(c=>`- ${name[c]}: ${members[c].length} baris (${Math.round(100*members[c].length/n)}%), ciri: ${desc(c)}`).join("\n")}\nBeri juga usulan nama yang mudah diingat untuk tiap segmen.`);
+}
+function mlFactors(d,box){
+  const N=mlNumCols(d),C=mlCatCols(d,10),T=[...N,...C];
+  if(T.length<2){box.innerHTML='<h3>3. Faktor berpengaruh</h3><p class="muted">Butuh minimal 2 kolom yang bisa dipakai.</p>';return}
+  const st=d.meta.mlF||(d.meta.mlF={});
+  if(!T.includes(st.target))st.target=[...MHINT.flatMap(h=>N.filter(c=>c.toLowerCase().includes(h))),...T][0];
+  const pool=[...N,...mlCatCols(d,12)].filter(c=>c!==st.target);
+  if(!st.feats||st.tgtFor!==st.target){st.feats=pool.slice(0,15);st.tgtFor=st.target}st.feats=st.feats.filter(c=>pool.includes(c));
+  const isNum=N.includes(st.target),tg=st.target;
+  box.innerHTML=`<h3>3. Faktor berpengaruh <span class="tag">${isNum?"Regresi ridge":"Regresi logistik"}</span></h3><p class="muted" style="margin-top:0">Pilih satu kolom yang ingin dipahami (target). Model belajar menebak target dari kolom-kolom lain, lalu kita ukur kolom mana yang paling membantu tebakannya.</p>
+   <div class="form"><label>Target<select id="f-t">${T.map(c=>`<option ${c===tg?"selected":""}>${esc(c)}</option>`).join("")}</select></label><div class="fld"><span>Kolom penjelas</span>${colPick("f",pool,st.feats,st.po)}</div></div><div id="f-out" style="margin-top:12px"></div>`;
+  st.po=false;$("#f-t",box).onchange=e=>{st.target=e.target.value;mlFactors(d,box)};pickHandler(box,"f",st,"feats",()=>mlFactors(d,box),1);
+  const out=$("#f-out",box);if(!st.feats.length){out.innerHTML='<p class="muted">Pilih minimal satu kolom penjelas.</p>';return}
+  let rows=d.rows.filter(q=>isNum?isFinite(cleanNum(q[tg])):!isNull(q[tg]));if(rows.length<30){out.innerHTML='<p class="muted">Butuh minimal 30 baris yang targetnya terisi.</p>';return}
+  const r=rng(11);rows=[...rows];for(let i=rows.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]]}rows=rows.slice(0,isNum?8000:2500);
+  const{X,groups}=design(st.feats,rows,f=>N.includes(f)),cut=Math.floor(rows.length*.8),Xtr=X.slice(0,cut),Xte=X.slice(cut);
+  let score,coef=null,classes=null,base=0;
+  if(isNum){const y=rows.map(q=>cleanNum(q[tg])),my=mean(y.slice(0,cut)),sy=std(y.slice(0,cut))||1,ys=y.map(v=>(v-my)/sy),yte=ys.slice(cut);coef=ridge(Xtr,ys.slice(0,cut),1);score=M=>r2(yte,M.map(x=>predLin(coef,x)))}
+  else{classes=[...new Set(rows.map(q=>String(q[tg])))].sort();const ci=Object.fromEntries(classes.map((c,i)=>[c,i])),y=rows.map(q=>ci[String(q[tg])]),yte=y.slice(cut),W=softmaxFit(Xtr,y.slice(0,cut),classes.length);score=M=>mean(M.map((x,i)=>predCls(W,x)===yte[i]?1:0));
+    const f={};y.slice(0,cut).forEach(v=>f[v]=(f[v]||0)+1);const maj=+Object.entries(f).sort((a,b)=>b[1]-a[1])[0][0];base=mean(yte.map(v=>v===maj?1:0))}
+  const s0=score(Xte);
+  const imp=groups.map(g=>{const drops=[];for(let rep=0;rep<3;rep++){const perm=Xte.map((_,i)=>i);for(let i=perm.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[perm[i],perm[j]]=[perm[j],perm[i]]}drops.push(s0-score(Xte.map((x,i)=>{const z=x.slice();g.idx.forEach(j=>z[j]=Xte[perm[i]][j]);return z})))}return{g,v:Math.max(0,mean(drops))}}).sort((a,b)=>b.v-a.v);
+  const tot=sum(imp.map(q=>q.v)),pct=q=>tot?100*q.v/tot:0;
+  const note=({g})=>{if(isNum){if(g.num){const w=coef[g.idx[0]+1];return`Makin tinggi ${g.name}, ${tg} cenderung makin ${w>0?"tinggi":"rendah"}.`}const w=g.idx.map(j=>coef[j+1]),hi=w.indexOf(Math.max(...w)),lo=w.indexOf(Math.min(...w));return`${tg} cenderung paling tinggi saat ${g.name} = ${g.levels[hi]} dan paling rendah saat ${g.name} = ${g.levels[lo]}.`}
+    if(g.num){const m=classes.map(cl=>[cl,mean(nums(rows.filter(q=>String(q[tg])===cl).map(q=>cleanNum(q[g.name]))))]).filter(q=>isFinite(q[1])).sort((a,b)=>b[1]-a[1]);return m.length?`Rata-rata ${g.name} paling tinggi pada ${tg} = ${m[0][0]} dan paling rendah pada ${tg} = ${m.at(-1)[0]}.`:""}return""};
+  const headTxt=isNum?`Model bisa menjelaskan sekitar <b>${Math.max(0,Math.round(s0*100))}%</b> naik-turunnya '${esc(tg)}' pada data uji (R² = ${s0.toFixed(2)}, kemampuan ${s0>=.7?"baik":s0>=.4?"sedang":"lemah"}).`:`Model menebak '${esc(tg)}' dengan benar <b>${Math.round(s0*100)}%</b> pada data uji, dibanding ${Math.round(base*100)}% bila hanya menebak kategori terbanyak.`;
+  const weak=isNum?s0<.2:s0<=base+.02,dom=imp[0]&&pct(imp[0])>=80&&imp.length>1;
+  const top=imp.slice(0,10).filter(q=>q.v>0),shown=[...top].reverse();
+  const fig={title:`Faktor yang paling memengaruhi ${tg}`,data:[{type:"bar",orientation:"h",y:shown.map(q=>q.g.name),x:shown.map(q=>+pct(q).toFixed(1)),text:shown.map(q=>pct(q).toFixed(0)+"%"),textposition:"outside",cliponaxis:false,marker:{color:PAL[2]}}]};fig.layout=layout(fig.title,"Kepentingan relatif (%)",null,{margin:{l:130,r:40,t:44,b:50}});
+  out.innerHTML=`<p class="big">${headTxt}</p>${weak?`<div class="mlnote">Model hampir tidak lebih baik dari tebakan sederhana, jadi urutan faktor di bawah kurang bisa dipercaya. Kemungkinan '${esc(tg)}' lebih banyak dipengaruhi hal di luar data ini.</div>`:""}${dom?`<div class="mlnote">'${esc(imp[0].g.name)}' sangat dominan (${pct(imp[0]).toFixed(0)}%). Bisa jadi kolom itu hampir sama dengan target, misalnya bagian dari rumus target. Coba keluarkan dari kolom penjelas untuk melihat faktor lain.</div>`:""}
+   ${top.length?`<div class="grid"><div class="plot" style="min-height:320px"></div><div><h4 style="margin:0 0 6px">Artinya</h4>${top.slice(0,5).map(q=>`<div class="ins"><b>${esc(q.g.name)}</b> <span class="tag">${pct(q).toFixed(0)}%</span><small>${esc(note(q))}</small></div>`).join("")}</div></div>`:'<p class="muted">Tidak ada kolom yang membantu tebakan model.</p>'}
+   <p class="muted" style="font-size:12px">Cara membaca: model belajar dari 80% data dan diuji pada 20% sisanya. Kepentingan sebuah kolom = seberapa turun ketepatan model bila isi kolom itu diacak. Ini menunjukkan keterkaitan, bukan bukti sebab-akibat.</p>
+   <div class="row">${top.length?'<button id="f-pin">📌 Simpan ke Cerita</button>':""}${sampleFn?'<button id="f-ai">Minta AI menjelaskan</button>':""}</div><div id="f-aiout" style="margin-top:8px"></div>`;
+  if(top.length)plotInto($(".plot",out),fig);
+  const pb=$("#f-pin",out);if(pb)pb.onclick=()=>pinFig(d,fig,plain(headTxt));
+  aiBtn($("#f-ai",out),$("#f-aiout",out),()=>`Hasil model faktor berpengaruh (${isNum?"regresi ridge":"regresi logistik"}) pada data "${d.name}". Target: ${tg}. ${plain(headTxt)}${weak?" Model lemah.":""}\nKepentingan kolom (permutation importance):\n${top.map(q=>`- ${q.g.name}: ${pct(q).toFixed(0)}%. ${note(q)}`).join("\n")}`);
+}
+
+/* ---------- Langkah 3: Cerita ---------- */
+/* ---------- Ekspor laporan (tahap 4): satu file HTML mandiri, grafik jadi gambar PNG ---------- */
+async function storyFigs(d){
+  const out=[];
+  for(const it of d.story||[]){let c=it.fig||null;if(!c)try{c=buildChart(d,it.spec)}catch{}if(!c){out.push({it,img:null});continue}
+    const L=JSON.parse(JSON.stringify(c.layout||{}));L.paper_bgcolor="#ffffff";L.plot_bgcolor="#ffffff";L.font={...(L.font||{}),color:"#14171f"};
+    for(const a of["xaxis","yaxis"])if(L[a])L[a].gridcolor="#dfe2e8";
+    const img=await Plotly.toImage({data:JSON.parse(JSON.stringify(c.data)),layout:L},{format:"png",width:900,height:480,scale:1.5});
+    out.push({it,img,title:c.title||(L.title&&L.title.text)||"Grafik"})}
+  return out}
+async function buildReport(d){
+  if(!window.Plotly)throw new Error("Pustaka grafik belum termuat. Periksa koneksi internet lalu coba lagi.");
+  const figs=await storyFigs(d),title=d.meta.storyTitle||"Analisis "+d.name,tgl=new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}),N=d.rows.length;
+  const sec=figs.map((f,i)=>`<section><h2>${i+1}. ${esc(f.title||"Grafik")}</h2>${f.it.why?`<p class="ctx">${esc(f.it.why)}</p>`:""}${f.img?`<img src="${f.img}" alt="${esc(f.title||"Grafik")}">`:'<p class="ctx">(Grafik ini tidak bisa dibuat karena kolomnya sudah berubah.)</p>'}${f.it.note&&f.it.note.trim()?`<p class="note">${esc(f.it.note.trim())}</p>`:""}</section>`).join("");
+  return`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
+body{font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;color:#14171f;max-width:860px;margin:0 auto;padding:32px 20px;background:#fff}
+h1{font-size:28px;margin:0 0 4px;line-height:1.25}.meta{color:#5a6170;margin:0 0 28px;font-size:14px}
+h2{font-size:19px;margin:0 0 6px}section{margin-bottom:32px;page-break-inside:avoid}img{width:100%;height:auto;border:1px solid #dfe2e8;border-radius:8px}
+.ctx{color:#5a6170;font-size:13px;margin:0 0 8px}.note{margin:10px 0 0;white-space:pre-wrap}
+.end{background:#f4f5f7;border-left:4px solid #2f5fd0;padding:14px 18px;border-radius:0 8px 8px 0;white-space:pre-wrap}
+footer{margin-top:36px;color:#5a6170;font-size:12px;border-top:1px solid #dfe2e8;padding-top:10px}
+@media print{body{padding:0}}</style></head><body><h1>${esc(title)}</h1><p class="meta">Sumber data: ${esc(d.name)} (${N.toLocaleString("id-ID")} baris, ${d.cols.length} kolom) · ${tgl}</p>${sec}${d.meta.storyEnd&&d.meta.storyEnd.trim()?`<section><h2>Kesimpulan</h2><div class="end">${esc(d.meta.storyEnd.trim())}</div></section>`:""}<footer>Dibuat dengan Analis Data AI. Semua perhitungan dilakukan di browser. Untuk PDF: buka file ini lalu pilih Cetak › Simpan sebagai PDF.</footer></body></html>`}
+function storyPrompt(d){return`Kamu membantu mahasiswa menulis kesimpulan laporan analisis data "${d.name}" (${d.rows.length} baris). Berikut bagian-bagian laporan beserta catatan penulis:\n${(d.story||[]).map((it,i)=>{let t=it.fig?.title;if(!t)try{t=buildChart(d,it.spec).title}catch{t="Grafik"}return`${i+1}. ${t}${it.why?" ("+it.why+")":""}${it.note&&it.note.trim()?" — catatan: "+it.note.trim():""}`}).join("\n")}\n\nTulis kesimpulan 3 sampai 5 kalimat Bahasa Indonesia yang runtut: pesan utama, hal yang perlu diwaspadai (mis. korelasi bukan sebab-akibat), dan satu saran tindak lanjut. Hanya pakai informasi di atas, jangan mengarang angka. Teks biasa tanpa markdown.`}
+function vStory(d){
+  const S=d.story||(d.story=[]);
+  V().innerHTML=`<div class="card"><h3>Cerita data</h3><p class="muted" style="margin-top:0">Susun grafik yang sudah kamu simpan menjadi penjelasan runtut untuk orang lain. Simpan grafik lewat tombol <b>📌 Simpan ke Cerita</b> di langkah 2, lalu tulis artinya dengan kata-katamu sendiri.</p>
+   <label class="muted" for="sttl">Judul</label><input id="sttl" style="width:100%;margin-top:4px;font-size:16px" value="${esc(d.meta.storyTitle||"Analisis "+d.name)}"></div>
+   ${S.length?'<div id="stl"></div>':'<div class="card"><p style="margin-top:0">Belum ada grafik yang disimpan.</p><button class="primary" data-go="charts">Ke langkah 2: Grafik</button></div>'}
+   ${S.length?`<div class="card"><h3>Kesimpulan</h3><textarea id="stend" rows="4" class="prose" placeholder="Apa pesan utama dari data ini? Apa yang sebaiknya dilakukan?">${esc(d.meta.storyEnd||"")}</textarea></div><div class="card"><h3>Ekspor laporan</h3><p class="muted" style="margin-top:0">Menghasilkan satu file HTML berisi judul, grafik (sebagai gambar), catatanmu, dan kesimpulan. Bisa dibuka di browser mana pun, dikirim lewat email, atau dijadikan PDF lewat Cetak › Simpan sebagai PDF.</p><div id="rx-warn"></div><div class="row"><button class="primary" id="rx-dl">Unduh laporan (HTML)</button>${sampleFn?'<button id="rx-ai">Minta AI menyusun kesimpulan</button>':""}</div></div>`:""}`;
+  $("#sttl").oninput=e=>d.meta.storyTitle=e.target.value;
+  const se=$("#stend");if(se)se.oninput=e=>d.meta.storyEnd=e.target.value;
+  const nn=S.filter(x=>!x.note||!x.note.trim()).length,rw=$("#rx-warn");if(rw&&nn)rw.innerHTML=`<div class="mlnote">${nn} bagian belum punya catatan. Laporan tetap bisa diunduh, tetapi grafik tanpa penjelasan sulit dipahami pembaca.</div>`;
+  const dl=$("#rx-dl");if(dl)dl.onclick=async()=>{dl.disabled=true;dl.textContent="Menyiapkan laporan…";
+    try{const html=await buildReport(d),fn=((d.meta.storyTitle||d.name).replace(/[^\p{L}\p{N} ._-]/gu,"").trim().replace(/\s+/g,"_")||"laporan")+".html";
+      if(saveFn){await saveFn.save({filename:fn,data:html});toast("Laporan disimpan")}
+      else{const g=$("#dlg");g.innerHTML=`<h3 style="margin-top:0">Salin laporan</h3><p class="muted">Unduhan otomatis belum tersedia di tampilan ini. Salin teks di bawah, tempel ke file bernama <b>${esc(fn)}</b>, lalu buka di browser.</p><textarea rows="10" readonly>${esc(html)}</textarea><div class="row" style="margin-top:10px;justify-content:flex-end"><button id="rxc">Tutup</button><button class="primary" id="rxk">Salin</button></div>`;g.showModal();g.querySelector("textarea").select();$("#rxc").onclick=()=>g.close();$("#rxk").onclick=async()=>{try{await navigator.clipboard.writeText(html);toast("Disalin")}catch{toast("Gagal menyalin; blok teks lalu salin manual.",true)}}}}
+    catch(e){if(!(e&&e.code==="declined"))toast("Gagal membuat laporan: "+(e.message||e.code),true)}
+    dl.disabled=false;dl.textContent="Unduh laporan (HTML)"};
+  const ra=$("#rx-ai");if(ra)ra.onclick=async()=>{ra.disabled=true;ra.textContent="AI sedang menulis…";
+    try{const r=await sampleFn(storyPrompt(d),{cache:false}),t=String(r.text||"").trim();if(t){d.meta.storyEnd=t;const ta=$("#stend");if(ta)ta.value=t;toast("Kesimpulan diisi. Periksa dan ubah sesuai pendapatmu.")}}
+    catch(e){toast(e.code==="not_granted"?"Permintaan ke AI ditolak.":(e.message||"Gagal menghubungi AI"),true)}
+    ra.disabled=false;ra.textContent="Minta AI menyusun kesimpulan"};
+  V().querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{D.tab=b.dataset.go;render()});
+  const list=$("#stl");if(!list)return;
+  S.forEach((it,i)=>{let c=it.fig||null;if(!c)try{c=buildChart(d,it.spec)}catch{}
+    const el=document.createElement("div");el.className="card";
+    el.innerHTML=`<div class="row" style="justify-content:space-between"><b>Bagian ${i+1}</b><span class="row"><button class="sm" data-m="-1" aria-label="Naikkan" ${i?"":"disabled"}>↑</button><button class="sm" data-m="1" aria-label="Turunkan" ${i<S.length-1?"":"disabled"}>↓</button><button class="sm" data-x>Hapus</button></span></div>${it.why?`<p class="why">${esc(it.why)}</p>`:""}<div class="plot" style="min-height:300px">${c?"":'<p class="muted">Grafik ini tidak bisa dibuat lagi karena kolomnya sudah berubah atau dihapus.</p>'}</div><label class="muted" style="display:block;margin:8px 0 4px">Apa artinya? (tulis untuk pembaca)</label><textarea rows="3" class="prose" placeholder="mis. Jakarta menyumbang pendapatan terbesar, hampir dua kali Bandung.">${esc(it.note)}</textarea>`;
+    if(c)plotInto(el.querySelector(".plot"),c);
+    el.querySelector("textarea").oninput=e=>it.note=e.target.value;
+    el.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const j=i+Number(b.dataset.m);[S[i],S[j]]=[S[j],S[i]];vStory(d)});
+    el.querySelector("[data-x]").onclick=()=>{S.splice(i,1);render()};
+    list.append(el)});
+}
+
+render();
+/* Kemampuan opsional: aktif bila tampilan ini menyediakannya. */
+/* ===== Tambahan khusus versi server (disisipkan oleh scripts/build_studio.py) ===== */
+const api=async(path,body,opt={})=>{const r=await fetch(path,{method:body===undefined?"GET":"POST",headers:body instanceof FormData||body===undefined?{}:{"Content-Type":"application/json"},body:body===undefined?undefined:(body instanceof FormData?body:JSON.stringify(body))});
+  let j=null;try{j=await r.json()}catch{}
+  if(!r.ok)throw new Error((j&&(j.detail||j.error||j.message))||("Server menjawab "+r.status));return j};
+const payloadDs=d=>({name:d.name,cols:d.cols,rows:d.rows,kind:d.kind||"table"});
+function aiChip(){const a=SERVER.ai;
+  $("#aichip").innerHTML=SERVER.ok?(a&&a.enabled?`AI: <b>${esc(a.model)}</b> (${esc(a.provider)}) · <a href="#" id="aicfg">⚙ ubah</a>`:`AI: <b>belum diatur</b> · <a href="#" id="aicfg">⚙ atur LLM</a>`):"AI: mode heuristik offline";
+  const l=$("#aicfg");if(l)l.onclick=e=>{e.preventDefault();aiDialog()}}
+async function refreshAI(){try{SERVER.ai=await api("/api/ai/status");SERVER.ok=true;
+  sampleFn=SERVER.ai.enabled?(async(prompt)=>{const r=await api("/api/llm",{prompt});return{text:r.text}}):null}catch{SERVER.ok=false;sampleFn=null}
+  side();const d=ds();if(d){const n=$("#asknote");if(n)n.textContent=askNote()}}
+function aiDialog(){const g=$("#dlg"),a=SERVER.ai||{};
+  g.innerHTML=`<h3 style="margin-top:0">Pengaturan LLM</h3><p class="muted">Hanya dipakai untuk menjelaskan dan merencanakan. Semua angka tetap dihitung oleh mesin statistik/ML. Kunci disimpan di memori server (hilang saat server dimatikan); untuk permanen pakai file <code>.env</code>.</p>
+  <label>Penyedia<select id="ac-p"><option value="anthropic">Anthropic (AI)</option><option value="openai">OpenAI-kompatibel (Groq, OpenAI, Ollama…)</option></select></label>
+  <label>Model<input id="ac-m" placeholder="contoh: openai/gpt-oss-120b" value="${esc(a.model||"")}"></label>
+  <label>Base URL (OpenAI-kompatibel)<input id="ac-u" placeholder="https://api.groq.com/openai/v1" value="${esc(a.base_url||"")}"></label>
+  <label>API key<input id="ac-k" type="password" autocomplete="off" placeholder="kosongkan jika tidak diubah"></label>
+  <div class="row" style="justify-content:flex-end;margin-top:10px"><button id="ac-x">Batal</button><button class="primary" id="ac-s">Simpan</button></div>`;
+  g.showModal();$("#ac-p").value=a.provider||"anthropic";$("#ac-x").onclick=()=>g.close();
+  $("#ac-s").onclick=async()=>{const b={provider:$("#ac-p").value,model:$("#ac-m").value.trim()};const u=$("#ac-u").value.trim(),k=$("#ac-k").value;if(u)b.base_url=u;if(k)b.api_key=k;
+    try{await api("/api/ai/config",b);g.close();await refreshAI();toast("Pengaturan AI disimpan")}catch(e){toast(e.message,true)}}}
+saveFn={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:"text/plain;charset=utf-8"})),a=document.createElement("a");a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}};
+
+/* ---- baca format yang tidak bisa dibaca browser lewat server ---- */
+async function serverIngest(files){const fd=new FormData();files.forEach(f=>fd.append("files",f,f.webkitRelativePath||f.name));
+  const r=await api("/api/ingest/inline",fd);(r.errors||[]).forEach(e=>toast(`${e.file}: ${e.error}`,true));
+  return (r.datasets||[]).map(x=>{const s=mk(x.name,{cols:x.cols,rows:x.rows,schema:(x.meta||{}).schema},x.kind||"table",{note:(x.meta||{}).note||(x.truncated?"Hanya 200.000 baris pertama yang dimuat.":"")});return s})}
+
+/* ---- tab Analitik ML (server) ---- */
+const ML_SKIP=new Set(["images_dup","embed_images"]);
+async function vMLX(d){
+  V().innerHTML=`<div class="card"><h3>Analitik ML (server)</h3><p class="muted" style="margin-top:0">Mesin statistik dan machine learning Python (scikit-learn, scipy, statsmodels). Hasil dihitung di server lokal; AI/LLM tidak menghitung apa pun. Data dikirim ke server yang sedang kamu jalankan sendiri, bukan ke pihak lain.</p><div id="mlx-body"><p class="muted">Memuat…</p></div></div>`;
+  const body=$("#mlx-body");
+  if(!SERVER.ok){body.innerHTML='<p class="muted">Server Python tidak terhubung. Buka aplikasi lewat <code>python run.py</code> agar tab ini aktif.</p>';return}
+  try{if(!SERVER.engines.length)SERVER.engines=(await api("/api/ml/catalog")).engines.filter(e=>!ML_SKIP.has(e.id))}catch(e){body.innerHTML=`<p class="muted">${esc(e.message)}</p>`;return}
+  const E=SERVER.engines;body.innerHTML=`<label>Pilih analisis<select id="mx-e">${E.map(e=>`<option value="${e.id}" ${e.available===false?"disabled":""}>${esc(e.title)}${e.available===false?" (butuh paket tambahan)":""}</option>`).join("")}</select></label><p class="muted" id="mx-desc"></p><div id="mx-par" class="row" style="flex-wrap:wrap;align-items:flex-end"></div><div class="row"><button class="primary" id="mx-run">Jalankan</button></div><div id="mx-out"></div>`;
+  const numCols=d.cols.filter(c=>colInfo(d,c).kind==="numeric"),dateCols=d.cols.filter(c=>colInfo(d,c).kind==="date"||colInfo(d,c).kind==="datetime"),txtCols=d.cols.filter(c=>["text","categorical"].includes(colInfo(d,c).kind));
+  const colsFor=t=>{const k=(t.split(":")[1]||"any");return k==="numeric"?numCols:k==="datetime"?(dateCols.length?dateCols:d.cols):k==="text"?(txtCols.length?txtCols:d.cols):d.cols};
+  let cur=null;const params=()=>{const p={};(cur.params||[]).forEach(q=>{const el=$("#mp-"+q.name);if(!el)return;let v;
+      if(q.type.startsWith("columns:"))v=[...el.selectedOptions].map(o=>o.value);else if(q.type==="number")v=el.value===""?null:+el.value;else if(q.type==="bool")v=el.checked;else v=el.value;
+      if(v===null||v===""||(Array.isArray(v)&&!v.length))return;p[q.name]=v});return p};
+  const pick=()=>{cur=E.find(e=>e.id===$("#mx-e").value);$("#mx-desc").textContent=cur.desc;
+    $("#mx-par").innerHTML=(cur.params||[]).map(q=>{const lb=esc(q.label||q.name)+(q.required?" *":"");
+      if(q.type.startsWith("column:"))return`<label>${lb}<select id="mp-${q.name}">${q.required?"":'<option value="">—</option>'}${colsFor(q.type).map(c=>`<option>${esc(c)}</option>`).join("")}</select></label>`;
+      if(q.type.startsWith("columns:"))return`<label>${lb}<select id="mp-${q.name}" multiple size="4">${colsFor(q.type).map(c=>`<option>${esc(c)}</option>`).join("")}</select></label>`;
+      if(q.type==="select")return`<label>${lb}<select id="mp-${q.name}">${q.options.map(o=>`<option ${o===q.default?"selected":""}>${esc(o)}</option>`).join("")}</select></label>`;
+      if(q.type==="number")return`<label>${lb}<input id="mp-${q.name}" type="number" step="any" value="${q.default??""}"></label>`;
+      if(q.type==="bool")return`<label><input id="mp-${q.name}" type="checkbox" ${q.default?"checked":""}> ${lb}</label>`;
+      return`<label style="flex:1 1 100%">${lb}<textarea id="mp-${q.name}" rows="3">${q.name==="sql"?"SELECT * FROM "+esc(d.name.replace(/\W+/g,"_"))+" LIMIT 10":""}</textarea></label>`}).join("");$("#mx-out").innerHTML=""};
+  $("#mx-e").onchange=pick;pick();
+  const run=async(extra={})=>{const out=$("#mx-out");out.innerHTML='<p class="muted">Menghitung…</p>';
+    const others=D.list.filter(x=>x.id!==d.id&&x.kind==="table").map(payloadDs),p={...params(),...extra};
+    try{const res=await api("/api/ml/inline",{engine:cur.id,dataset:payloadDs(d),others,params:p});return res}catch(e){out.innerHTML=`<p class="muted">Gagal: ${esc(e.message)}</p>`;return null}};
+  $("#mx-run").onclick=async()=>{const p=params(),res=await run();if(!res)return;showRes(d,cur,p,res)};
+}
+function showRes(d,eng,p,res){const out=$("#mx-out");
+  const tb=(res.tables||[]).map(t=>`<h4>${esc(t.title)}${t.total>t.rows.length?` <small class="muted">(${t.rows.length} dari ${t.total})</small>`:""}</h4><div class="tw"><table><thead><tr>${t.columns.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r=>`<tr>${r.map(v=>`<td>${v===null?"":esc(typeof v==="number"?fmt(v):v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`).join("");
+  out.innerHTML=`<h4>${esc(res.title)}</h4><p class="muted">${esc(res.method)}</p><p>${esc(res.summary)}</p>${(res.warnings||[]).map(w=>`<p class="muted">⚠ ${esc(w)}</p>`).join("")}${(res.charts||[]).map((c,i)=>`<div class="card"><div id="mxc${i}" style="min-height:340px"></div><div class="row"><button data-pin="${i}">📌 Simpan ke Cerita</button></div></div>`).join("")}${tb}${(res.assumptions||[]).length?`<details><summary>Asumsi dan batasan</summary><ul>${res.assumptions.map(a=>`<li>${esc(a)}</li>`).join("")}</ul></details>`:""}<div class="row" id="mx-act" style="margin-top:10px;flex-wrap:wrap"></div>${sampleFn?'<div class="row"><button id="mx-ai">Minta AI menjelaskan hasil ini</button></div><div id="mx-aio"></div>':""}`;
+  (res.charts||[]).forEach((c,i)=>{const f=c.figure||c,box=$("#mxc"+i);setTimeout(()=>{if(!window.Plotly){box.innerHTML='<p class="muted">Pustaka grafik belum termuat.</p>';return}Plotly.newPlot(box,f.data,{...f.layout,autosize:true},{responsive:true,displaylogo:false})},30)});
+  out.querySelectorAll("[data-pin]").forEach(b=>b.onclick=()=>{const c=res.charts[+b.dataset.pin],f=c.figure||c;pinFig(d,{title:c.title||res.title,data:f.data,layout:f.layout},res.summary)});
+  const act=$("#mx-act");
+  (res.actions||[]).forEach(a=>{const b=document.createElement("button");b.textContent=a.label;b.onclick=()=>doAction(d,eng,p,a,b);act.append(b)});
+  const ai=$("#mx-ai");if(ai)aiBtn(ai,$("#mx-aio"),()=>`Hasil analisis "${res.title}" (metode: ${res.method}) pada dataset ${d.name}.\nRingkasan: ${res.summary}\nPeringatan: ${(res.warnings||[]).join("; ")||"-"}\nAsumsi: ${(res.assumptions||[]).join("; ")}\nTabel: ${JSON.stringify((res.tables||[]).slice(0,2).map(t=>({t:t.title,c:t.columns,r:t.rows.slice(0,8)})))}`)}
+async function doAction(d,eng,p,a,btn){btn.disabled=true;
+  try{
+    if(a.type==="delete_rows"){const s=new Set(a.rows.map(String));snap(d,a.label);d.rows=d.rows.filter(r=>!s.has(String(r._id)));toast(`${s.size} baris dihapus (bisa diurungkan)`);return render()}
+    if(a.type==="fill_values"){snap(d,a.label);let n=0;d.rows.forEach(r=>{const v=a.values[String(r._id)];if(v!==undefined){r[a.column]=v;n++}});toast(`${n} sel diisi (bisa diurungkan)`);return render()}
+    if(a.type==="rename_values"){snap(d,a.label);let n=0;d.rows.forEach(r=>{const v=r[a.column];if(v!==null&&v!==undefined&&Object.prototype.hasOwnProperty.call(a.mapping,String(v))){r[a.column]=a.mapping[String(v)];n++}});toast(`${n} sel diseragamkan (bisa diurungkan)`);return render()}
+    if(a.type==="add_column"){const res=await api("/api/ml/inline",{engine:eng.id,dataset:payloadDs(d),params:{...p,...(a.params||{})}});const lab=res.labels||{};addMlCol(d,"segmen",d.rows.map(r=>lab[String(r._id)]??null),a.label);return}
+    if(a.type==="merge"){const L=D.list.find(x=>x.name===a.left_name)||d,R=D.list.find(x=>x.name===a.right_name&&x!==L);if(!R)throw new Error("Dataset pasangan tidak ditemukan.");
+      const r=await api("/api/merge/inline",{left:payloadDs(L),right:payloadDs(R),left_on:a.left_on,right_on:a.right_on,how:a.how||"left"});
+      const s=mk(`${L.name} + ${R.name}`,{cols:r.cols,rows:r.rows});addSets([s]);return}
+    toast("Aksi ini belum didukung di tampilan ini: "+a.type,true)
+  }catch(e){toast(e.message,true)}finally{btn.disabled=false}}
+
+$("#b-folder").onclick=()=>$("#dirin").click();
+$("#dirin").onchange=async e=>{const f=[...e.target.files];e.target.value="";if(f.length)addSets(await readFiles(f))};
+
+refreshAI();
+</script>
+</body>
+</html>

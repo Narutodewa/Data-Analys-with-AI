@@ -31,7 +31,7 @@ pip install -r requirements.txt
 cp .env.example .env        # opsional: isi API key
 uvicorn app.main:app --reload
 ```
-Buka <http://localhost:8000>. Klik **Data contoh** untuk mencoba (berisi masalah yang sengaja disisipkan).
+Buka <http://localhost:8000>. Klik **Data contoh** untuk mencoba (berisi masalah yang sengaja disisipkan). Antarmuka utama sama dengan versi artefak (alur 3 langkah Data → Grafik → Cerita); antarmuka lama masih ada di <http://localhost:8000/classic>.
 
 - Variabel `.env` tidak dibaca otomatis oleh uvicorn: gunakan `uvicorn app.main:app --env-file .env` atau ekspor manual. Key juga bisa diisi lewat tombol **⚙ Pengaturan AI** (disimpan di memori saja).
 - Grafik memakai Plotly dari CDN. Untuk **offline**: `sh scripts/vendor_plotly.sh`.
@@ -99,3 +99,14 @@ API: `GET /api/ml/catalog`, `POST /api/ml/run`, `POST /api/merge`. UI: tab **Ana
 ## Versi artefak (satu file HTML)
 
 `artifact/analis-data.html` adalah salinan versi artefak Claude: berjalan sepenuhnya di browser (tanpa server Python), cocok untuk mencoba cepat. Berisi tab Pahami Data, Cleaning, EDA, Grafik & Rekomendasi (dengan pertanyaan tujuan data), Tanya AI, Transformasi, serta Pivot & Rumus. Buka langsung di browser; fitur Tanya AI dan "Tebak arti kolom dengan Claude" hanya aktif bila dibuka di claude.ai. Mesin ML (anomali multivariat, deret waktu, prediksi, dsb.) hanya ada di versi Python.
+
+
+## Antarmuka utama (`/`) = artefak + mesin Python
+
+`app/static/studio.html` **dihasilkan** dari `artifact/analis-data.html` oleh `python scripts/build_studio.py` (jangan diedit tangan; edit artefak atau `scripts/studio_patch.js`, lalu build ulang). Tambahan di versi server:
+
+- tab **Analitik ML** (Langkah 2): anomali, segmen, deret waktu, prediksi, PII, teks, imputasi KNN/MICE, penyeragaman typo, saran join, SQL; hasilnya bisa diterapkan ke data (hapus baris, isi nilai, rename, kolom segmen, gabung) dan diurungkan;
+- LLM lewat proksi server (`/api/llm`) sehingga Anthropic, Groq, OpenAI, atau Ollama bisa dipakai; atur lewat ⚙ di kiri bawah;
+- format SQL, SQLite, Parquet, ZIP, dan unggah folder (gambar) dibaca server (`/api/ingest/inline`).
+
+Batasan: data tabel tetap disimpan di browser (server tidak menyimpan apa pun untuk antarmuka ini); mesin berbasis piksel gambar dan pembersihan sisi-server lain (mis. masking PII massal) ada di `/classic` atau lewat tab Analitik ML.

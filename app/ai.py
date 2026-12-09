@@ -89,7 +89,7 @@ def complete(system: str, messages: list[dict], max_tokens: int = 1500, image_b6
             ]
         data = _post("https://api.anthropic.com/v1/messages",
                      {"x-api-key": config.api_key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-                     {"model": config.effective_model, "max_tokens": max_tokens, "system": system, "messages": msgs})
+                     {"model": config.effective_model, "max_tokens": max_tokens, **({"system": system} if system else {}), "messages": msgs})
         return "".join(b.get("text", "") for b in data.get("content", []))
     if image_b64:
         msgs[-1]["content"] = [
@@ -100,7 +100,7 @@ def complete(system: str, messages: list[dict], max_tokens: int = 1500, image_b6
     if config.api_key:
         headers["authorization"] = f"Bearer {config.api_key}"
     data = _post(config.base_url.rstrip("/") + "/chat/completions", headers,
-                 {"model": config.effective_model, "max_tokens": max_tokens, "messages": [{"role": "system", "content": system}, *msgs]})
+                 {"model": config.effective_model, "max_tokens": max_tokens, "messages": ([{"role": "system", "content": system}] if system else []) + msgs})
     return data["choices"][0]["message"]["content"] or ""
 
 

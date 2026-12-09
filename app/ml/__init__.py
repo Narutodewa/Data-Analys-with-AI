@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from . import cluster, embed, imgml, joins, outliers, pii, predict, sqlq, stats_tests, textmining, timeseries
+from . import cluster, embed, fuzzy, imgml, impute, joins, outliers, pii, predict, sqlq, stats_tests, textmining, timeseries
 from .common import MissingDependency, need, result, table
 
 # type parameter: column:<jenis>|columns:<jenis>|select|number|text|bool ; jenis = numeric|datetime|text|any
@@ -27,6 +27,10 @@ CATALOG = {
     "images_dup": {"title": "Gambar duplikat / mirip", "desc": "Perceptual hash (dHash) + jarak Hamming.", "needs": "citra", "params": [{"name": "max_dist", "type": "number", "default": 6, "label": "Jarak Hamming maks (0–64)"}]},
     "embed_text": {"title": "Kelompok semantik teks (embedding)", "desc": "OPSIONAL: butuh sentence-transformers.", "needs": "tabel", "optional": "teks", "params": [{"name": "column", "type": "column:text", "required": True, "label": "Kolom teks"}]},
     "embed_images": {"title": "Kelompok visual gambar (CLIP)", "desc": "OPSIONAL: butuh open_clip_torch + torch.", "needs": "citra", "optional": "gambar", "params": []},
+    "impute": {"title": "Isi nilai kosong dengan model (KNN / MICE)", "desc": "Mengisi sel kosong dari baris yang mirip (KNN) atau regresi antar kolom (iteratif/MICE), disertai catatan apakah kosongnya tampak acak.", "needs": "tabel",
+               "params": [{"name": "column", "type": "column:numeric", "required": True, "label": "Kolom numerik yang kosong"}, {"name": "method", "type": "select", "options": ["knn", "iterative"], "default": "knn", "label": "Metode"}]},
+    "fuzzy": {"title": "Gabungkan penulisan mirip (typo)", "desc": "Mendeteksi variasi penulisan kategori yang mirip (mis. Jakrta ~ Jakarta) dengan fuzzy matching. Periksa dulu sebelum menerapkan.", "needs": "tabel",
+              "params": [{"name": "column", "type": "column:any", "required": True, "label": "Kolom kategori/teks"}]},
     "joins": {"title": "Saran join antar dataset", "desc": "Kolom kunci yang cocok di dataset lain.", "needs": "semua", "params": []},
     "sql": {"title": "SQL (baca-saja)", "desc": "Kueri SELECT lintas semua dataset.", "needs": "semua", "params": [{"name": "sql", "type": "text", "required": True, "label": "SELECT …"}]},
 }
@@ -58,6 +62,32 @@ def run(name: str, ds, params: dict | None, all_datasets: list) -> dict:
     cols = p.get("columns") or None
     if name == "insights":
         return _insights(df)
+    if name == "impute":
+        col, method = p.get("column"), p.get("method", "knn")
+        need(col in df.columns, f"Kolom '{col}' tidak ditemukan.")
+        work = df.copy()
+        orig_na = work[col].isna()
+        work[col] = pd.to_numeric(work[col], errors="coerce")
+        need(int(orig_na.sum()) > 0, f"Kolom '{col}' tidak punya nilai kosong.")
+        filled = impute.impute_column(work, col, method)
+        vals = {str(i): round(float(filled[i]), 6) for i in work.index[orig_na] if pd.notna(filled[i])}
+        note = impute.missingness_note(work, col)
+        prev = pd.DataFrame([{"baris": i, "nilai_isian": v} for i, v in list(vals.items())[:20]])
+        return result("Imputasi nilai kosong dengan model", "KNN (baris mirip)" if method == "knn" else "iteratif/MICE (regresi antar kolom)",
+                      f"{len(vals)} nilai kosong pada '{col}' dapat diisi." + (f" {note}" if note else ""),
+                      assumptions=["Nilai isian adalah perkiraan, bukan data asli; tandai atau catat bahwa kolom ini diimputasi.", "Imputasi memakai kolom numerik lain; hasil bisa bias bila kosongnya tidak acak."],
+                      tables=[table("Contoh nilai isian (20 pertama)", prev)] if len(prev) else [], stats={"filled": len(vals)},
+                      actions=[{"type": "fill_values", "label": f"Isi {len(vals)} nilai kosong di '{col}'", "column": col, "values": vals}] if vals else [])
+    if name == "fuzzy":
+        col = p.get("column")
+        need(col in df.columns, f"Kolom '{col}' tidak ditemukan.")
+        mp = fuzzy.variant_mapping(df[col])
+        prev = pd.DataFrame([{"variasi": k, "digabung_ke": v} for k, v in mp.items()])
+        return result("Penulisan mirip (typo)", "fuzzy matching (rapidfuzz) + gabung ke variasi terbanyak",
+                      f"{len(mp)} variasi mirip ditemukan pada '{col}'." if mp else f"Tidak ada variasi penulisan mirip pada '{col}'.",
+                      assumptions=["Kemiripan teks tidak selalu berarti sama; periksa tabel sebelum menerapkan."],
+                      tables=[table("Usulan penggabungan", prev)] if len(prev) else [], stats={"variants": len(mp)},
+                      actions=[{"type": "rename_values", "label": f"Gabungkan {len(mp)} variasi", "column": col, "mapping": mp}] if mp else [])
     if name == "anomalies":
         return outliers.detect(df, cols, p.get("method", "iforest"), float(p.get("contamination") or 0.02))
     if name == "segment":

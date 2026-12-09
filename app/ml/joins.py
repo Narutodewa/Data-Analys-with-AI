@@ -46,7 +46,7 @@ def suggest(datasets: list, limit: int = 15) -> dict:
     return result("Saran join", "tumpang tindih nilai (containment + Jaccard) + kemiripan nama", f"{len(cands)} kandidat kunci join ditemukan; teratas: {cands[0]['kiri']}.{cands[0]['kolom_kiri']} ↔ {cands[0]['kanan']}.{cands[0]['kolom_kanan']} ({cands[0]['relasi']}).",
                   assumptions=["Kecocokan = irisan nilai unik / nilai unik terkecil. Periksa makna kolom sebelum menggabungkan."], warnings=warn,
                   tables=[table("Kandidat join", pd.DataFrame(cands).drop(columns=["id_kiri", "id_kanan"]))], stats={"candidates": cands},
-                  actions=[{"type": "merge", "label": f"Gabungkan {c['kiri']} + {c['kanan']} (left join pada {c['kolom_kiri']}={c['kolom_kanan']})", "left_id": c["id_kiri"], "right_id": c["id_kanan"], "left_on": c["kolom_kiri"], "right_on": c["kolom_kanan"], "how": "left"} for c in cands[:3]])
+                  actions=[{"type": "merge", "label": f"Gabungkan {c['kiri']} + {c['kanan']} (left join pada {c['kolom_kiri']}={c['kolom_kanan']})", "left_id": c["id_kiri"], "right_id": c["id_kanan"], "left_name": c["kiri"], "right_name": c["kanan"], "left_on": c["kolom_kiri"], "right_on": c["kolom_kanan"], "how": "left"} for c in cands[:3]])
 
 
 def merge(left: pd.DataFrame, right: pd.DataFrame, left_on: str, right_on: str, how: str = "left") -> pd.DataFrame:

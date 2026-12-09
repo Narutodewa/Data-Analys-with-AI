@@ -442,6 +442,13 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 @app.get("/")
 def index():
+    """Tampilan utama (alur 3 langkah, sama dengan versi artefak) dengan mesin ML server."""
+    return FileResponse(STATIC / "studio.html")
+
+
+@app.get("/classic")
+def classic():
+    """Tampilan lama berbasis API penyimpanan server."""
     return FileResponse(STATIC / "index.html")
 
 # ---------------------------------------------------------- tujuan & rencana grafik
@@ -477,3 +484,83 @@ def chart_plan(ds_id: str, body: PlanIn):
     pid = body.purpose or (ds.meta.get("purpose") or {}).get("id") or "overview"
     return chartplan.plan(ds.df, pid, body.measure, body.group, body.date, body.target)
 
+
+
+# ------------------------------------------------- endpoint tanpa-status untuk tampilan "studio"
+# Tampilan studio menyimpan data di browser; server hanya menghitung (ML, SQL, impor format berat, LLM).
+class InlineDS(BaseModel):
+    name: str = "dataset"
+    cols: list[str]
+    rows: list[dict]
+    kind: str = "table"
+
+
+def _inline(d: InlineDS) -> Dataset:
+    df = pd.DataFrame(d.rows)
+    if "_id" in df.columns:
+        df.index = pd.Index(df.pop("_id").astype(int), name=None)
+    df = df.reindex(columns=[c for c in d.cols if c in df.columns])
+    return Dataset(d.name, df, kind=d.kind)
+
+
+def _records(df: pd.DataFrame, limit: int = 200_000) -> list[dict]:
+    import json as _json
+    return _json.loads(df.head(limit).to_json(orient="records", date_format="iso", force_ascii=False))
+
+
+class LLMIn(BaseModel):
+    prompt: str
+    max_tokens: int = 1800
+
+
+@app.post("/api/llm")
+def llm(body: LLMIn):
+    """Proksi ke LLM yang dikonfigurasi (Anthropic / OpenAI-kompatibel). Kunci API tetap di server."""
+    return {"text": ai.complete("", [{"role": "user", "content": body.prompt}], body.max_tokens)}
+
+
+class MLInlineIn(BaseModel):
+    engine: str
+    dataset: InlineDS | None = None
+    others: list[InlineDS] = []
+    params: dict | None = None
+
+
+@app.post("/api/ml/inline")
+def ml_inline(body: MLInlineIn):
+    ds = _inline(body.dataset) if body.dataset else None
+    others = [_inline(o) for o in body.others]
+    return ml.run(body.engine, ds, body.params, ([ds] if ds else []) + others)
+
+
+class MergeInlineIn(BaseModel):
+    left: InlineDS
+    right: InlineDS
+    left_on: str
+    right_on: str
+    how: str = "left"
+
+
+@app.post("/api/merge/inline")
+def merge_inline(body: MergeInlineIn):
+    out = ml_joins.merge(_inline(body.left).df, _inline(body.right).df, body.left_on, body.right_on, body.how)
+    return {"cols": [str(c) for c in out.columns], "rows": _records(out.reset_index(drop=True))}
+
+
+@app.post("/api/ingest/inline")
+async def ingest_inline(files: list[UploadFile] = File(...)):
+    """Membaca format yang tidak bisa dibaca browser (SQL, SQLite, Parquet, ZIP, dll.) dan mengembalikan isinya tanpa menyimpan."""
+    out, errors = [], []
+    for f in files:
+        data = await f.read()
+        if len(data) > MAX_BYTES:
+            errors.append({"file": f.filename, "error": f"Ukuran melebihi batas {MAX_BYTES // 1024 // 1024} MB."})
+            continue
+        try:
+            for d in ingest.load_file(f.filename or "data", data):
+                df = d.df.reset_index(drop=True)
+                out.append({"name": d.name, "kind": d.kind, "cols": [str(c) for c in df.columns], "rows": _records(df),
+                            "meta": {k: v for k, v in d.meta.items() if k in ("schema", "note")}, "truncated": len(df) > 200_000})
+        except Exception as e:
+            errors.append({"file": f.filename, "error": str(e)})
+    return {"datasets": out, "errors": errors}
