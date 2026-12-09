@@ -95,3 +95,7 @@ Prinsip: **mesin statistik/ML menghitung semua angka, aturan menjaga, LLM hanya 
 API: `GET /api/ml/catalog`, `POST /api/ml/run`, `POST /api/merge`. UI: tab **Analitik ML**.
 
 **Batasan jujur:** embedding teks/gambar belum diuji end-to-end (paket berat opsional); SHAP diganti permutation importance; NER belum ada; sentimen leksikon hanya kasar; ramalan dibandingkan baseline naif dan diberi peringatan bila tidak lebih baik.
+
+## Versi artefak (satu file HTML)
+
+`artifact/analis-data.html` adalah salinan versi artefak Claude: berjalan sepenuhnya di browser (tanpa server Python), cocok untuk mencoba cepat. Berisi tab Pahami Data, Cleaning, EDA, Grafik & Rekomendasi (dengan pertanyaan tujuan data), Tanya AI, Transformasi, serta Pivot & Rumus. Buka langsung di browser; fitur Tanya AI dan "Tebak arti kolom dengan Claude" hanya aktif bila dibuka di claude.ai. Mesin ML (anomali multivariat, deret waktu, prediksi, dsb.) hanya ada di versi Python.
