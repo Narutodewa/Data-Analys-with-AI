@@ -10,15 +10,21 @@ async function refreshAI(){try{SERVER.ai=await api("/api/ai/status");SERVER.ok=t
   sampleFn=SERVER.ai.enabled?(async(prompt)=>{const r=await api("/api/llm",{prompt});return{text:r.text}}):null}catch{SERVER.ok=false;sampleFn=null}
   side();const d=ds();if(d){const n=$("#asknote");if(n)n.textContent=askNote()}}
 function aiDialog(){const g=$("#dlg"),a=SERVER.ai||{};
-  g.innerHTML=`<h3 style="margin-top:0">Pengaturan LLM</h3><p class="muted">Hanya dipakai untuk menjelaskan dan merencanakan. Semua angka tetap dihitung oleh mesin statistik/ML. Kunci disimpan di memori server (hilang saat server dimatikan); untuk permanen pakai file <code>.env</code>.</p>
-  <label>Penyedia<select id="ac-p"><option value="anthropic">Anthropic (Claude)</option><option value="openai">OpenAI-kompatibel (Groq, OpenAI, Ollama…)</option></select></label>
-  <label>Model<input id="ac-m" placeholder="contoh: openai/gpt-oss-120b" value="${esc(a.model||"")}"></label>
-  <label>Base URL (OpenAI-kompatibel)<input id="ac-u" placeholder="https://api.groq.com/openai/v1" value="${esc(a.base_url||"")}"></label>
-  <label>API key<input id="ac-k" type="password" autocomplete="off" placeholder="kosongkan jika tidak diubah"></label>
-  <div class="row" style="justify-content:flex-end;margin-top:10px"><button id="ac-x">Batal</button><button class="primary" id="ac-s">Simpan</button></div>`;
-  g.showModal();$("#ac-p").value=a.provider||"anthropic";$("#ac-x").onclick=()=>g.close();
-  $("#ac-s").onclick=async()=>{const b={provider:$("#ac-p").value,model:$("#ac-m").value.trim()};const u=$("#ac-u").value.trim(),k=$("#ac-k").value;if(u)b.base_url=u;if(k)b.api_key=k;
-    try{await api("/api/ai/config",b);g.close();await refreshAI();toast("Pengaturan AI disimpan")}catch(e){toast(e.message,true)}}}
+  const PRE={anthropic:{m:"claude-sonnet-5-5",u:""},groq:{m:"openai/gpt-oss-120b",u:"https://api.groq.com/openai/v1"},openai:{m:"gpt-4o-mini",u:"https://api.openai.com/v1"},ollama:{m:"llama3.1",u:"http://localhost:11434/v1"}};
+  const F="display:flex;flex-direction:column;gap:4px;margin:0 0 12px;font-size:13px";const I="width:100%;box-sizing:border-box";
+  g.innerHTML=`<div style="min-width:min(420px,86vw)"><h3 style="margin-top:0">Pengaturan LLM</h3><p class="muted" style="margin-top:0">Hanya untuk menjelaskan dan merencanakan; semua angka tetap dihitung mesin statistik/ML. Key disimpan di memori server (hilang saat server dimatikan). Untuk permanen, pakai file <code>.env</code>.</p>
+  <label style="${F}">Penyedia<select id="ac-p" style="${I}"><option value="anthropic">Anthropic (Claude)</option><option value="groq">Groq</option><option value="openai">OpenAI</option><option value="ollama">Ollama / LM Studio (lokal)</option></select></label>
+  <label style="${F}">Model<input id="ac-m" style="${I}"></label>
+  <label style="${F}" id="ac-ul">Base URL<input id="ac-u" style="${I}"></label>
+  <label style="${F}">API key<input id="ac-k" type="password" autocomplete="off" style="${I}" placeholder="${a.enabled?"kosongkan jika tidak diubah":"tempel key di sini"}"></label>
+  <div class="row" style="justify-content:flex-end"><button id="ac-x">Batal</button><button class="primary" id="ac-s">Simpan</button></div></div>`;
+  const cur=a.provider==="openai"?(/groq/.test(a.base_url||"")?"groq":/11434|localhost/.test(a.base_url||"")?"ollama":"openai"):"anthropic";
+  const fill=k=>{$("#ac-m").value=PRE[k].m;$("#ac-u").value=PRE[k].u;$("#ac-ul").style.display=k==="anthropic"?"none":"flex"};
+  g.showModal();$("#ac-p").value=cur;fill(cur);if(a.model&&a.enabled){$("#ac-m").value=a.model;if(a.base_url&&cur!=="anthropic")$("#ac-u").value=a.base_url}
+  $("#ac-p").onchange=e=>fill(e.target.value);$("#ac-x").onclick=()=>g.close();
+  $("#ac-s").onclick=async()=>{const k=$("#ac-p").value,b={provider:k==="anthropic"?"anthropic":"openai",model:$("#ac-m").value.trim()};const u=$("#ac-u").value.trim(),key=$("#ac-k").value.trim();if(k!=="anthropic"&&u)b.base_url=u;if(key)b.api_key=key;
+    if(!a.enabled&&!key&&k!=="ollama")return toast("Isi API key dulu.",true);
+    try{await api("/api/ai/config",b);g.close();await refreshAI();toast(SERVER.ai&&SERVER.ai.enabled?"AI aktif: "+SERVER.ai.model:"Tersimpan, tetapi key belum terbaca",!(SERVER.ai&&SERVER.ai.enabled))}catch(e){toast(e.message,true)}}}
 saveFn={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:"text/plain;charset=utf-8"})),a=document.createElement("a");a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}};
 
 /* ---- baca format yang tidak bisa dibaca browser lewat server ---- */
