@@ -109,6 +109,8 @@ API: `GET /api/ml/catalog`, `POST /api/ml/run`, `POST /api/merge`. UI: tab **Ana
 - LLM lewat proksi server (`/api/llm`) sehingga Anthropic, Groq, OpenAI, atau Ollama bisa dipakai; atur lewat ⚙ di kiri bawah;
 - format SQL, SQLite, Parquet, ZIP, dan unggah folder (gambar) dibaca server (`/api/ingest/inline`).
 
+**Simpan otomatis:** dataset, hasil pembersihan, grafik di Cerita, dan nama dataset disimpan di IndexedDB browser pemakai (tanpa login, tidak dikirim ke server). Saat halaman dibuka lagi muncul kartu *Pulihkan*; tautan *hapus* di kiri menghapusnya. Riwayat urungkan tidak ikut disimpan. Data hanya ada di browser dan perangkat itu; membersihkan data situs menghapusnya.
+
 Batasan: data tabel tetap disimpan di browser (server tidak menyimpan apa pun untuk antarmuka ini); mesin berbasis piksel gambar dan pembersihan sisi-server lain (mis. masking PII massal) ada di `/classic` atau lewat tab Analitik ML.
 
 

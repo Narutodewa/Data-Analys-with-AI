@@ -84,3 +84,8 @@ def test_dotenv_loader(tmp_path, monkeypatch):
 def test_studio_has_ai_chart_box_and_no_settings():
     h = (ROOT / "app/static/studio.html").read_text(encoding="utf-8")
     assert "aiChartBox" in h and "/api/ai/config" not in h and "aicfg" not in h
+
+
+def test_studio_has_autosave():
+    h = (ROOT / "app/static/studio.html").read_text(encoding="utf-8")
+    assert "indexedDB" in h and "savebar" in h and "Pulihkan" in h

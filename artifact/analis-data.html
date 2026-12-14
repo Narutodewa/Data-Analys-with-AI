@@ -121,6 +121,7 @@ dialog::backdrop{background:#0008}
   <div class="row"><button id="b-paste">Tempel data</button><button id="b-sample" class="primary">Data contoh</button></div>
   <h2>Dataset</h2>
   <ul id="dsl"></ul>
+  <div id="savebar" class="muted" style="font-size:12px;margin:6px 2px"></div>
   <div class="grow"></div>
   <div class="chip" id="aichip"></div>
 </aside>
@@ -1155,6 +1156,29 @@ function vStory(d){
 
 render();
 /* Kemampuan opsional: aktif bila tampilan ini menyediakannya. */
+/* ---------- simpan otomatis di browser (IndexedDB), tanpa server ---------- */
+const PERSIST=(()=>{const DB="analis-data-ai",ST="kv",KEY="sesi";let t=null,warned=false,ok=true;
+  const open=()=>new Promise((res,rej)=>{try{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(ST);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+  const tx=async(mode,fn)=>{const db=await open();return new Promise((res,rej)=>{const q=db.transaction(ST,mode).objectStore(ST),r=fn(q);r.onsuccess=()=>{db.close();res(r.result)};r.onerror=()=>{db.close();rej(r.error)}})};
+  const ser=()=>JSON.stringify({v:1,at:Date.now(),cur:D.cur,list:D.list.map(d=>({...d,hist:[]}))},(k,v)=>v instanceof Set?{__set:[...v]}:v);
+  const de=txt=>JSON.parse(txt,(k,v)=>v&&typeof v==="object"&&Array.isArray(v.__set)&&Object.keys(v).length===1?new Set(v.__set):v);
+  const bar=(txt)=>{const b=document.getElementById("savebar");if(b)b.innerHTML=txt};
+  const status=()=>bar(ok?(D.list.length?'Tersimpan otomatis di browser ini · <a href="#" id="sv-clr">hapus</a>':""):"Simpan otomatis tidak tersedia di browser ini.");
+  const wire=()=>{const c=document.getElementById("sv-clr");if(c)c.onclick=async e=>{e.preventDefault();await clear();toast("Data tersimpan dihapus dari browser ini")}};
+  async function save(){try{await tx("readwrite",q=>D.list.length?q.put(ser(),KEY):q.delete(KEY));ok=true}catch(e){ok=false;if(!warned){warned=true;toast("Tidak bisa menyimpan otomatis (penyimpanan penuh atau diblokir). Unduh CSV untuk berjaga-jaga.",true)}}status();wire()}
+  function schedule(){clearTimeout(t);t=setTimeout(save,1200)}
+  async function load(){try{const txt=await tx("readonly",q=>q.get(KEY));return txt?de(txt):null}catch{ok=false;return null}}
+  async function clear(){clearTimeout(t);try{await tx("readwrite",q=>q.delete(KEY))}catch{}status()}
+  function restore(st){D.list=st.list.map(d=>({...d,hist:d.hist||[],ignored:d.ignored instanceof Set?d.ignored:new Set(d.ignored||[])}));uid=Math.max(uid,...D.list.map(d=>d.id+1),1);D.cur=D.list.some(d=>d.id===st.cur)?st.cur:D.list[0]?.id||null;D.tab="guide";D.q="";D.sort=null;D.page=0;D.chat=[];toast(`${D.list.length} dataset dipulihkan`);render()}
+  async function offer(){const st=await load();status();wire();if(!st||!st.list||!st.list.length||D.list.length)return;
+    const el=document.getElementById("empty");if(!el||document.getElementById("restore"))return;
+    const when=new Date(st.at).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"});
+    const c=document.createElement("div");c.id="restore";c.className="card";c.innerHTML=`<h3>Ada sesi tersimpan</h3><p class="muted">${st.list.length} dataset (${esc(st.list.map(d=>d.name).slice(0,3).join(", "))}${st.list.length>3?", …":""}), terakhir disimpan ${esc(when)} di browser ini.</p><div class="row"><button class="primary" id="rs-y">Pulihkan</button><button id="rs-n">Hapus</button></div>`;
+    el.prepend(c);document.getElementById("rs-y").onclick=()=>{c.remove();restore(st)};document.getElementById("rs-n").onclick=async()=>{c.remove();await clear()}}
+  window.addEventListener("pagehide",()=>{if(D.list.length)save()});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&D.list.length)save()});
+  return{schedule,offer,status}})();
+{const _render=render;render=function(){_render();try{PERSIST.schedule()}catch{}}}
+try{PERSIST.offer()}catch{}
 (async()=>{try{if(window.claude?.use){sampleFn=await claude.use("sample");saveFn=await claude.use("downloads");side();const d=ds();if(d){head(d);const n=$("#asknote");if(n)n.textContent=askNote()}}}catch{}})();
 </script>
 </body>
