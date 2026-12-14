@@ -127,7 +127,7 @@ dialog::backdrop{background:#0008}
 <main>
   <div id="empty" class="card"><h3>Mulai dengan memasukkan data</h3>
     <p>Aplikasi ini membantu kamu <b>memahami isi sebuah data</b>: data itu tentang apa, kolom apa saja yang ada, dan apa arti tiap kolom. Tidak perlu paham statistik.</p><p class="muted"><b>Data</b> di sini adalah tabel seperti Excel: tiap <b>baris</b> adalah satu catatan (misalnya satu penjualan), tiap <b>kolom</b> adalah satu keterangan (misalnya tanggal atau harga).</p><p class="muted">Mulai: klik <b>Data contoh</b> di kiri untuk mencoba (data penjualan 304 baris), atau tarik file milikmu (CSV, Excel, JSON) ke kolom kiri, atau klik <b>Tempel data</b>. Setelah itu ikuti 3 langkah: <b>1. Data</b> (kenali dan rapikan), <b>2. Grafik</b> (temukan pola), <b>3. Cerita</b> (susun penjelasan untuk orang lain).</p>
-    <p class="muted">Data dibaca dan ditampilkan di browser. Tombol <b>Analitik ML</b> dan <b>Minta AI…</b> mengirim data atau ringkasannya ke server Python di komputermu sendiri; server meneruskan ringkasan ke LLM hanya bila kamu mengaturnya (⚙ di kiri bawah).</p></div>
+    <p class="muted">Data dibaca dan ditampilkan di browser. Tombol <b>Analitik ML</b> dan <b>Minta AI…</b> mengirim data atau ringkasannya ke server Python di komputermu sendiri; server meneruskan ringkasan ke LLM hanya bila kamu mengaturnya (diatur admin lewat file .env).</p></div>
   <div id="work" hidden>
     <div id="head"></div><div id="tabs"></div><section id="view"></section><div id="stepnav"></div>
   </div>
@@ -141,7 +141,7 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const PAL=["#4f7cff","#f59e0b","#10b981","#ef4444","#8b5cf6","#06b6d4","#ec4899","#84cc16"];
 const NA=new Set(["","na","n/a","nan","null","none","-","--","?"]);
 const D={list:[],cur:null,tab:"data",q:"",sort:null,desc:false,page:0,chat:[]};
-let sampleFn=null,saveFn=null,uid=1,SERVER={ok:false,ai:null,engines:[]};
+let sampleFn=null,saveFn=null,uid=1,SERVER={ok:false,ml:false,ai:null,engines:[]};
 const ds=()=>D.list.find(d=>d.id===D.cur);
 const toast=(m,e)=>{const d=document.createElement("div");d.textContent=m;if(e)d.className="err";$("#toast").append(d);setTimeout(()=>d.remove(),e?7000:3200)};
 const fmt=v=>typeof v==="number"?(Number.isInteger(v)?v.toLocaleString("id-ID"):v.toLocaleString("id-ID",{maximumFractionDigits:4})):v;
@@ -207,7 +207,7 @@ async function readFiles(files){
     try{
       if(f.type.startsWith("image/")){imgs.push(f);continue}
       if(["xlsx","xls"].includes(ext)){
-        if(!window.XLSX){if(!SERVER.ok)throw new Error("Pustaka Excel belum termuat. Periksa koneksi lalu coba lagi.");out.push(...await serverIngest([f]));continue}
+        if(!window.XLSX){if(!SERVER.ml)throw new Error("Pustaka Excel belum termuat. Periksa koneksi lalu coba lagi.");out.push(...await serverIngest([f]));continue}
         const wb=XLSX.read(await f.arrayBuffer());
         for(const sn of wb.SheetNames){const aoa=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:null,raw:true});if(aoa.length<2)continue;
           const r=tidy(aoa[0],aoa.slice(1).map(r=>r.map(v=>typeof v==="string"?coerce(v):(v instanceof Date?v.toISOString().slice(0,10):v))));
@@ -215,7 +215,7 @@ async function readFiles(files){
         continue}
       const text=await f.text();
       if(ext==="json"||ext==="jsonl"||ext==="ndjson"){const r=parseJson(text,ext!=="json");out.push(mk(f.name,r,r.nosql?"nosql":"table",{note:r.nosql?"Dokumen di-flatten: field bersarang jadi kolom 'a.b'.":""}))}
-      else if(["sql","db","sqlite","sqlite3","parquet","zip"].includes(ext)){if(!SERVER.ok)throw new Error(`Format .${ext} butuh server Python (python run.py).`);out.push(...await serverIngest([f]))}
+      else if(["sql","db","sqlite","sqlite3","parquet","zip"].includes(ext)){if(!SERVER.ml)throw new Error(`Format .${ext} butuh server Python penuh. Ekspor ke CSV dulu.`);out.push(...await serverIngest([f]))}
       else{const r=parseDelimited(text);out.push(r?mk(f.name,r):textDs(f.name,text))}
     }catch(e){toast(`${f.name}: ${e.message}`,true)}
   }
@@ -527,7 +527,7 @@ const SYS=`Kamu analis data senior. Jawab dalam bahasa pengguna (default Bahasa 
 Balas HANYA satu objek JSON (tanpa markdown): {"answer":"...","charts":[{"title":"..","type":"histogram|bar|line|scatter|box|pie|heatmap","x":"kolom|null","y":"kolom|null","color":"kolom|null","agg":"sum|mean|median|min|max|count|nunique"}],"query":null|{"filters":[{"col":"..","op":"==|!=|>|>=|<|<=|contains|in|isnull|notnull","value":..}],"groupby":["kolom"],"agg":{"kolom":"sum|mean|median|min|max|count|nunique"},"sort":{"by":"kolom","desc":true},"limit":20}}
 Pakai hanya nama kolom yang ada. Maksimal 3 diagram. Pakai "query" bila butuh angka pasti (top-N, total per grup); aplikasi menjalankannya pada data penuh.`;
 async function askAI(d,q){
-  if(!sampleFn){const r=suggest(d,q);return{answer:"Mode offline (LLM belum diatur; klik ⚙ di kiri bawah), jadi saya memakai analisis otomatis:\n"+(r.insights.slice(0,5).map(i=>"• "+i.title).join("\n")||"Belum ada temuan menonjol."),charts:r.charts.slice(0,3),table:null}}
+  if(!sampleFn){const r=suggest(d,q);return{answer:"Mode offline (LLM belum diatur; isi API key di file .env), jadi saya memakai analisis otomatis:\n"+(r.insights.slice(0,5).map(i=>"• "+i.title).join("\n")||"Belum ada temuan menonjol."),charts:r.charts.slice(0,3),table:null}}
   const hist=D.chat.slice(-6).map(m=>`${m.role==="user"?"Pengguna":"Asisten"}: ${m.content}`).join("\n");
   const res=await sampleFn(`${SYS}\n\nKONTEKS DATA:\n${context(d)}\n\n${hist?"RIWAYAT:\n"+hist+"\n\n":""}PERTANYAAN: ${q}`,{cache:false});
   const m=res.text.match(/\{[\s\S]*\}/);let plan;try{plan=JSON.parse(m[0])}catch{plan={answer:res.text}}
@@ -632,7 +632,7 @@ function contentGuess(d,c){
   return null}
 function guessMeaning(d,c){if(d.meta.desc&&d.meta.desc[c])return[d.meta.desc[c],"pasti"];if(d.meta.ai&&d.meta.ai[c])return[d.meta.ai[c],"ai"];const n=" "+c.toLowerCase().replace(/[_\-.]+/g," ")+" ";for(const[re,t]of GUESS)if(re.test(n))return[t,"nama"];const g=contentGuess(d,c);return g?[g,"isi"]:[null,null]}
 async function aiGuess(d){
-  if(!sampleFn)throw new Error("LLM belum diatur (klik ⚙ di kiri bawah).");
+  if(!sampleFn)throw new Error("LLM belum diatur (isi API key di file .env).");
   const cols=d.cols.slice(0,40).map(c=>{const I=colInfo(d,c),ex=[];for(const x of I.nn){const s=String(x).slice(0,40);if(!ex.includes(s)){ex.push(s);if(ex.length>=8)break}}return{kolom:c,jenis:I.kind,kosong_persen:+(100*I.missing/Math.max(d.rows.length,1)).toFixed(1),contoh:ex}});
   const res=await sampleFn(`Kamu membantu orang awam memahami sebuah tabel data bernama "${d.name}" (${d.rows.length} baris). Untuk tiap kolom, jelaskan ARTINYA dalam satu kalimat Bahasa Indonesia yang sederhana (maks 140 karakter), berdasarkan nama kolom, jenis, dan contoh isinya serta kolom-kolom lain di tabel yang sama. Jangan mengarang: jika tidak cukup yakin, awali dengan "?" lalu beri perkiraan terbaik. Kamu tidak punya akses internet; pakai pengetahuan umum saja. Balas HANYA satu objek JSON {"nama_kolom":"arti"} tanpa markdown.\n\nKOLOM:\n${JSON.stringify(cols)}`,{cache:false});
   const m=res.text.match(/\{[\s\S]*\}/);if(!m)throw new Error("Jawaban AI tidak bisa dibaca.");const o=JSON.parse(m[0]);d.meta.ai=d.meta.ai||{};let n=0;
@@ -657,7 +657,7 @@ function vGuide(d){
   V().innerHTML=`<div class="card"><h3>Gambaran singkat</h3>
    <p class="big">Data <b>${esc(d.name)}</b> adalah tabel berisi <b>${N.toLocaleString("id-ID")} catatan</b> (baris). Tiap catatan menyimpan <b>${d.cols.length} keterangan</b> (kolom).</p></div>
   <div class="card"><h3>Isi tiap kolom</h3><p class="muted" style="margin-top:0">${d.cols.length} kolom. Arti yang bertanda tebakan diperkirakan dari nama kolom atau isi datanya, jadi cocokkan dengan sumber datamu.</p>
-   <div class="row" style="margin-bottom:10px"><button id="aig" ${sampleFn?"":"disabled"}>Tebak arti kolom dengan AI</button><span class="muted" style="font-size:12px">${sampleFn?"Mengirim nama kolom, statistik, dan 8 contoh isi per kolom ke AI. Tidak mencari ke internet.":"LLM belum diatur (klik ⚙ di kiri bawah). Pencarian ke internet tidak didukung aplikasi ini."}</span></div><div class="gg">${cards}</div></div>
+   <div class="row" style="margin-bottom:10px"><button id="aig" ${sampleFn?"":"disabled"}>Tebak arti kolom dengan AI</button><span class="muted" style="font-size:12px">${sampleFn?"Mengirim nama kolom, statistik, dan 8 contoh isi per kolom ke AI. Tidak mencari ke internet.":"LLM belum diatur (isi API key di file .env). Pencarian ke internet tidak didukung aplikasi ini."}</span></div><div class="gg">${cards}</div></div>
   <div class="card"><h3>Seberapa rapi data ini?</h3>
    <p>${miss?`Ada <b>${miss}</b> kotak yang kosong dari total ${(N*d.cols.length).toLocaleString("id-ID")} kotak.`:"Tidak ada kotak yang kosong."} ${issues.length?`Ditemukan <b>${issues.length}</b> hal yang perlu dicek:`:"Tidak ditemukan masalah berarti."}</p>
    ${issues.slice(0,6).map(i=>`<div class="ins">${esc(i.title)} <span class="tag">${sv[i.sev]}</span><small>${esc(i.detail)}</small></div>`).join("")}${issues.length>6?`<p class="muted">…dan ${issues.length-6} lainnya.</p>`:""}
@@ -757,15 +757,26 @@ function vEda(d){
 
 function vCharts(d){
   const o=n=>(n?'<option value="">—</option>':"")+d.cols.map(c=>`<option>${esc(c)}</option>`).join("");
-  V().innerHTML=`<div id="plan"></div><div class="card" id="studio"></div><div class="card"><h3>Rekomendasi otomatis</h3><p class="muted">Punya masalah? Tulis di bawah. Belum tahu masalahnya? Kosongkan dan biarkan aplikasi mencari pola atau masalah dari data.</p>
+  V().innerHTML=`<div id="plan"></div><div class="card" id="aic"></div><div class="card" id="studio"></div><div class="card"><h3>Rekomendasi otomatis</h3><p class="muted">Punya masalah? Tulis di bawah. Belum tahu masalahnya? Kosongkan dan biarkan aplikasi mencari pola atau masalah dari data.</p>
   <div class="form"><label style="flex:1;min-width:240px">Masalah atau pertanyaan (opsional)<input id="goal" placeholder="mis. bagaimana tren pendapatan? atau: bandingkan pendapatan per wilayah"></label><button class="primary" id="rec">Buat rekomendasi</button></div></div><div id="recout"></div>`;
-  drawPlan(d);studio(d);
+  drawPlan(d);aiChartBox(d);studio(d);
   $("#rec").onclick=()=>{const r=suggest(d,$("#goal").value),out=$("#recout");out.innerHTML="";
     if(r.insights.length){const c=document.createElement("div");c.className="card";c.innerHTML=`<h3>${$("#goal").value?"Temuan terkait":"Temuan dan potensi masalah"}</h3>`+r.insights.map(i=>`<div class="ins"><b>${esc(i.title)}</b>${i.kind==="quality"?'<span class="tag">kualitas data</span>':""}<small>${esc(i.detail)}</small></div>`).join("");out.append(c)}
     const g=document.createElement("div");g.className="grid";g.append(...r.charts.map(chartCard));out.append(g);
     if(!r.insights.length&&!r.charts.length)out.innerHTML='<div class="card">Belum ada temuan menonjol. Coba pertanyaan yang lebih spesifik atau pakai tab Tanya AI.</div>'};
 }
 
+function aiChartBox(d){const box=$("#aic");if(!box)return;
+  box.innerHTML=`<h3>Minta AI membuat grafik</h3><p class="muted" style="margin-top:0">Tulis grafik yang kamu mau dengan kata-kata biasa. AI hanya memilih jenis grafik dan kolomnya; angkanya dihitung aplikasi dari seluruh data.${sampleFn?"":" (AI belum tersedia di sini, jadi dipakai saran otomatis.)"}</p>
+  <div class="tb"><input id="aic-q" style="flex:1;min-width:240px" placeholder="mis. bandingkan rata-rata pendapatan per wilayah, atau tren penjualan per bulan" aria-label="Grafik yang diinginkan"><button class="primary" id="aic-go">Buat grafik</button></div><div id="aic-out"></div>`;
+  const go=async()=>{const q=$("#aic-q").value.trim();if(!q)return;const b=$("#aic-go"),out=$("#aic-out");b.disabled=true;out.innerHTML='<p class="muted">AI sedang memilih grafik…</p>';
+    try{const r=await askAI(d,"Buatkan grafik yang paling sesuai untuk permintaan ini (maksimal 2 grafik, isi array charts): "+q);out.innerHTML="";
+      if(r.answer){const p=document.createElement("p");p.textContent=r.answer;out.append(p)}
+      if(r.charts.length){const g=document.createElement("div");g.className="grid";g.append(...r.charts.map(chartCard));out.append(g)}
+      else if(!r.answer)out.innerHTML='<p class="muted">Belum ada grafik yang cocok. Coba sebut nama kolomnya.</p>'}
+    catch(e){out.innerHTML="";toast(e.message||"Gagal menghubungi AI",true)}
+    b.disabled=false};
+  $("#aic-go").onclick=go;$("#aic-q").onkeydown=e=>{if(e.key==="Enter")go()}}
 const askNote=()=>sampleFn?"Tanyakan apa saja tentang data ini. AI hanya menerima nama kolom, statistik ringkas, dan 5 baris contoh. Diagram dan kueri yang ia usulkan dijalankan di browser pada data penuh.":"AI belum tersedia di tampilan ini, jadi jawaban memakai analisis heuristik.";
 function vAsk(d){
   V().innerHTML=`<div class="card muted" id="asknote">${askNote()}</div><div id="chat"></div>
@@ -1150,27 +1161,10 @@ const api=async(path,body,opt={})=>{const r=await fetch(path,{method:body===unde
   if(!r.ok)throw new Error((j&&(j.detail||j.error||j.message))||("Server menjawab "+r.status));return j};
 const payloadDs=d=>({name:d.name,cols:d.cols,rows:d.rows,kind:d.kind||"table"});
 function aiChip(){const a=SERVER.ai;
-  $("#aichip").innerHTML=SERVER.ok?(a&&a.enabled?`AI: <b>${esc(a.model)}</b> (${esc(a.provider)}) · <a href="#" id="aicfg">⚙ ubah</a>`:`AI: <b>belum diatur</b> · <a href="#" id="aicfg">⚙ atur LLM</a>`):"AI: mode heuristik offline";
-  const l=$("#aicfg");if(l)l.onclick=e=>{e.preventDefault();aiDialog()}}
-async function refreshAI(){try{SERVER.ai=await api("/api/ai/status");SERVER.ok=true;
+  $("#aichip").innerHTML=SERVER.ok?(a&&a.enabled?`AI: <b>${esc(a.model)}</b> (${esc(a.provider==="openai"?"OpenAI-kompatibel":a.provider)})`:`AI: <b>belum diatur</b><br><small class="muted">isi API key di file .env milik admin server</small>`):"AI: mode heuristik offline"}
+async function refreshAI(){try{SERVER.ai=await api("/api/ai/status");SERVER.ok=true;SERVER.ml=SERVER.ai.ml!==false;
   sampleFn=SERVER.ai.enabled?(async(prompt)=>{const r=await api("/api/llm",{prompt});return{text:r.text}}):null}catch{SERVER.ok=false;sampleFn=null}
   side();const d=ds();if(d){const n=$("#asknote");if(n)n.textContent=askNote()}}
-function aiDialog(){const g=$("#dlg"),a=SERVER.ai||{};
-  const PRE={anthropic:{m:"claude-sonnet-5-5",u:""},groq:{m:"openai/gpt-oss-120b",u:"https://api.groq.com/openai/v1"},openai:{m:"gpt-4o-mini",u:"https://api.openai.com/v1"},ollama:{m:"llama3.1",u:"http://localhost:11434/v1"}};
-  const F="display:flex;flex-direction:column;gap:4px;margin:0 0 12px;font-size:13px";const I="width:100%;box-sizing:border-box";
-  g.innerHTML=`<div style="min-width:min(420px,86vw)"><h3 style="margin-top:0">Pengaturan LLM</h3><p class="muted" style="margin-top:0">Hanya untuk menjelaskan dan merencanakan; semua angka tetap dihitung mesin statistik/ML. Key disimpan di memori server (hilang saat server dimatikan). Untuk permanen, pakai file <code>.env</code>.</p>
-  <label style="${F}">Penyedia<select id="ac-p" style="${I}"><option value="anthropic">Anthropic (AI)</option><option value="groq">Groq</option><option value="openai">OpenAI</option><option value="ollama">Ollama / LM Studio (lokal)</option></select></label>
-  <label style="${F}">Model<input id="ac-m" style="${I}"></label>
-  <label style="${F}" id="ac-ul">Base URL<input id="ac-u" style="${I}"></label>
-  <label style="${F}">API key<input id="ac-k" type="password" autocomplete="off" style="${I}" placeholder="${a.enabled?"kosongkan jika tidak diubah":"tempel key di sini"}"></label>
-  <div class="row" style="justify-content:flex-end"><button id="ac-x">Batal</button><button class="primary" id="ac-s">Simpan</button></div></div>`;
-  const cur=a.provider==="openai"?(/groq/.test(a.base_url||"")?"groq":/11434|localhost/.test(a.base_url||"")?"ollama":"openai"):"anthropic";
-  const fill=k=>{$("#ac-m").value=PRE[k].m;$("#ac-u").value=PRE[k].u;$("#ac-ul").style.display=k==="anthropic"?"none":"flex"};
-  g.showModal();$("#ac-p").value=cur;fill(cur);if(a.model&&a.enabled){$("#ac-m").value=a.model;if(a.base_url&&cur!=="anthropic")$("#ac-u").value=a.base_url}
-  $("#ac-p").onchange=e=>fill(e.target.value);$("#ac-x").onclick=()=>g.close();
-  $("#ac-s").onclick=async()=>{const k=$("#ac-p").value,b={provider:k==="anthropic"?"anthropic":"openai",model:$("#ac-m").value.trim()};const u=$("#ac-u").value.trim(),key=$("#ac-k").value.trim();if(k!=="anthropic"&&u)b.base_url=u;if(key)b.api_key=key;
-    if(!a.enabled&&!key&&k!=="ollama")return toast("Isi API key dulu.",true);
-    try{await api("/api/ai/config",b);g.close();await refreshAI();toast(SERVER.ai&&SERVER.ai.enabled?"AI aktif: "+SERVER.ai.model:"Tersimpan, tetapi key belum terbaca",!(SERVER.ai&&SERVER.ai.enabled))}catch(e){toast(e.message,true)}}}
 saveFn={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:"text/plain;charset=utf-8"})),a=document.createElement("a");a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}};
 
 /* ---- baca format yang tidak bisa dibaca browser lewat server ---- */
@@ -1183,7 +1177,7 @@ const ML_SKIP=new Set(["images_dup","embed_images"]);
 async function vMLX(d){
   V().innerHTML=`<div class="card"><h3>Analitik ML (server)</h3><p class="muted" style="margin-top:0">Mesin statistik dan machine learning Python (scikit-learn, scipy, statsmodels). Hasil dihitung di server lokal; AI/LLM tidak menghitung apa pun. Data dikirim ke server yang sedang kamu jalankan sendiri, bukan ke pihak lain.</p><div id="mlx-body"><p class="muted">Memuat…</p></div></div>`;
   const body=$("#mlx-body");
-  if(!SERVER.ok){body.innerHTML='<p class="muted">Server Python tidak terhubung. Buka aplikasi lewat <code>python run.py</code> agar tab ini aktif.</p>';return}
+  if(!SERVER.ml){body.innerHTML='<p class="muted">Tab ini butuh server Python penuh (scikit-learn, dll.). Versi yang sedang kamu buka hanya menyediakan antarmuka dan AI; jalankan aplikasi lewat <code>uvicorn app.main:app</code> untuk mesin ML.</p>';return}
   try{if(!SERVER.engines.length)SERVER.engines=(await api("/api/ml/catalog")).engines.filter(e=>!ML_SKIP.has(e.id))}catch(e){body.innerHTML=`<p class="muted">${esc(e.message)}</p>`;return}
   const E=SERVER.engines;body.innerHTML=`<label>Pilih analisis<select id="mx-e">${E.map(e=>`<option value="${e.id}" ${e.available===false?"disabled":""}>${esc(e.title)}${e.available===false?" (butuh paket tambahan)":""}</option>`).join("")}</select></label><p class="muted" id="mx-desc"></p><div id="mx-par" class="row" style="flex-wrap:wrap;align-items:flex-end"></div><div class="row"><button class="primary" id="mx-run">Jalankan</button></div><div id="mx-out"></div>`;
   const numCols=d.cols.filter(c=>colInfo(d,c).kind==="numeric"),dateCols=d.cols.filter(c=>colInfo(d,c).kind==="date"||colInfo(d,c).kind==="datetime"),txtCols=d.cols.filter(c=>["text","categorical"].includes(colInfo(d,c).kind));

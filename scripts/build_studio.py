@@ -39,22 +39,22 @@ sub('accept=".csv,.tsv,.txt,.json,.jsonl,.ndjson,.xlsx,.xls,image/*"', 'accept="
 
 # 3. Teks privasi
 html, n = re.subn(r'<p class="muted">Semua pemrosesan terjadi di browser kamu\..*?</p>',
-                  '<p class="muted">Data dibaca dan ditampilkan di browser. Tombol <b>Analitik ML</b> dan <b>Minta AI…</b> mengirim data atau ringkasannya ke server Python di komputermu sendiri; server meneruskan ringkasan ke LLM hanya bila kamu mengaturnya (⚙ di kiri bawah).</p>',
+                  '<p class="muted">Data dibaca dan ditampilkan di browser. Tombol <b>Analitik ML</b> dan <b>Minta AI…</b> mengirim data atau ringkasannya ke server Python di komputermu sendiri; server meneruskan ringkasan ke LLM hanya bila kamu mengaturnya (diatur admin lewat file .env).</p>',
                   html, count=1, flags=re.S)
 if n != 1:
     sys.exit("PATCH GAGAL: teks privasi tidak ditemukan")
 
 # 4. Format tambahan lewat server
 sub('''      else if(["sql","db","sqlite","parquet","zip"].includes(ext))throw new Error(`Format .${ext} butuh versi lengkap (lihat repo GitHub). Di sini: ekspor ke CSV dulu.`);''',
-    '''      else if(["sql","db","sqlite","sqlite3","parquet","zip"].includes(ext)){if(!SERVER.ok)throw new Error(`Format .${ext} butuh server Python (python run.py).`);out.push(...await serverIngest([f]))}''')
+    '''      else if(["sql","db","sqlite","sqlite3","parquet","zip"].includes(ext)){if(!SERVER.ml)throw new Error(`Format .${ext} butuh server Python penuh. Ekspor ke CSV dulu.`);out.push(...await serverIngest([f]))}''')
 sub('''        if(!window.XLSX)throw new Error("Pustaka Excel belum termuat. Periksa koneksi lalu coba lagi.");''',
-    '''        if(!window.XLSX){if(!SERVER.ok)throw new Error("Pustaka Excel belum termuat. Periksa koneksi lalu coba lagi.");out.push(...await serverIngest([f]));continue}''')
+    '''        if(!window.XLSX){if(!SERVER.ml)throw new Error("Pustaka Excel belum termuat. Periksa koneksi lalu coba lagi.");out.push(...await serverIngest([f]));continue}''')
 
 # 5. Tab baru
 sub('["ml","Analisis AI"],["ask","Tanya AI"]]', '["ml","Analisis AI"],["mlx","Analitik ML"],["ask","Tanya AI"]]')
 sub('story:vStory,ml:vML}', 'story:vStory,ml:vML,mlx:vMLX}')
 
-sub('let sampleFn=null,saveFn=null,uid=1;','let sampleFn=null,saveFn=null,uid=1,SERVER={ok:false,ai:null,engines:[]};')
+sub('let sampleFn=null,saveFn=null,uid=1;','let sampleFn=null,saveFn=null,uid=1,SERVER={ok:false,ml:false,ai:null,engines:[]};')
 
 # 6. Chip AI
 sub('  $("#aichip").innerHTML=sampleFn?"AI: <b>Claude tersedia</b> (tab Tanya AI)":"AI: mode heuristik offline";', '  aiChip();')
@@ -73,8 +73,8 @@ $("#dirin").onchange=async e=>{const f=[...e.target.files];e.target.value="";if(
 sub("refreshAI();\n", patch + "\nrefreshAI();\n")
 
 # 9. Istilah "Claude" -> "AI" (LLM bisa Anthropic/Groq/OpenAI/Ollama)
-html = html.replace("Mode offline (Claude belum tersedia di tampilan ini)", "Mode offline (LLM belum diatur; klik ⚙ di kiri bawah)")
-html = html.replace("Claude belum tersedia di tampilan ini.", "LLM belum diatur (klik ⚙ di kiri bawah).")
+html = html.replace("Mode offline (Claude belum tersedia di tampilan ini)", "Mode offline (LLM belum diatur; isi API key di file .env)")
+html = html.replace("Claude belum tersedia di tampilan ini.", "LLM belum diatur (isi API key di file .env).")
 html = html.replace("Izin AI ditolak untuk halaman ini.", "Permintaan ke AI ditolak.")
 html = html.replace("Gagal menghubungi Claude", "Gagal menghubungi AI")
 html = re.sub(r"\bClaude\b", "AI", html)

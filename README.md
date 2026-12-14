@@ -33,7 +33,7 @@ uvicorn app.main:app --reload
 ```
 Buka <http://localhost:8000>. Klik **Data contoh** untuk mencoba (berisi masalah yang sengaja disisipkan). Antarmuka utama sama dengan versi artefak (alur 3 langkah Data → Grafik → Cerita); antarmuka lama masih ada di <http://localhost:8000/classic>.
 
-- Variabel `.env` tidak dibaca otomatis oleh uvicorn: gunakan `uvicorn app.main:app --env-file .env` atau ekspor manual. Key juga bisa diisi lewat tombol **⚙ Pengaturan AI** (disimpan di memori saja).
+- File `.env` dibaca otomatis saat server mulai (sudah di-`.gitignore`, jadi key tidak ikut ter-push). Tidak ada dialog pengaturan AI di antarmuka: key hanya diatur di `.env`. 
 - Grafik memakai Plotly dari CDN. Untuk **offline**: `sh scripts/vendor_plotly.sh`.
 - Docker: `docker build -t data-analyst . && docker run -p 8000:8000 --env-file .env data-analyst`
 
@@ -110,3 +110,21 @@ API: `GET /api/ml/catalog`, `POST /api/ml/run`, `POST /api/merge`. UI: tab **Ana
 - format SQL, SQLite, Parquet, ZIP, dan unggah folder (gambar) dibaca server (`/api/ingest/inline`).
 
 Batasan: data tabel tetap disimpan di browser (server tidak menyimpan apa pun untuk antarmuka ini); mesin berbasis piksel gambar dan pembersihan sisi-server lain (mis. masking PII massal) ada di `/classic` atau lewat tab Analitik ML.
+
+
+## Hosting di Cloudflare
+
+Mesin ML memakai Python (pandas, scikit-learn), yang tidak bisa berjalan di Cloudflare Workers. Ada dua jalur:
+
+**A. Cloudflare Workers (antarmuka + AI, tanpa tab Analitik ML).** Murah dan cepat; data tetap diproses di browser.
+```bash
+python scripts/build_studio.py && python scripts/build_cloudflare.py
+cd cloudflare
+npx wrangler secret put OPENAI_API_KEY      # key Groq/OpenAI; JANGAN ditulis di file/commit
+npx wrangler deploy
+```
+Pengaturan model ada di `cloudflare/wrangler.toml` (`[vars]`). Format SQLite/Parquet/ZIP dan tab Analitik ML tidak tersedia di jalur ini.
+
+**B. Aplikasi penuh (dengan ML) lewat Cloudflare Tunnel.** Jalankan `docker build -t analis . && docker run -p 8000:8000 --env-file .env analis` di mesin/VPS-mu, lalu `cloudflared tunnel --url http://localhost:8000` (atau tunnel bernama dengan domainmu).
+
+**Penting bila situs bisa dibuka publik:** siapa pun yang tahu alamatnya bisa memakai kuota API key-mu. Pasang **Cloudflare Access** (gratis sampai 50 pengguna) di depan situs agar hanya akun yang kamu izinkan yang bisa masuk. Worker sudah membatasi panjang prompt dan token, tetapi itu bukan pengganti login.

@@ -4,27 +4,10 @@ const api=async(path,body,opt={})=>{const r=await fetch(path,{method:body===unde
   if(!r.ok)throw new Error((j&&(j.detail||j.error||j.message))||("Server menjawab "+r.status));return j};
 const payloadDs=d=>({name:d.name,cols:d.cols,rows:d.rows,kind:d.kind||"table"});
 function aiChip(){const a=SERVER.ai;
-  $("#aichip").innerHTML=SERVER.ok?(a&&a.enabled?`AI: <b>${esc(a.model)}</b> (${esc(a.provider)}) · <a href="#" id="aicfg">⚙ ubah</a>`:`AI: <b>belum diatur</b> · <a href="#" id="aicfg">⚙ atur LLM</a>`):"AI: mode heuristik offline";
-  const l=$("#aicfg");if(l)l.onclick=e=>{e.preventDefault();aiDialog()}}
-async function refreshAI(){try{SERVER.ai=await api("/api/ai/status");SERVER.ok=true;
+  $("#aichip").innerHTML=SERVER.ok?(a&&a.enabled?`AI: <b>${esc(a.model)}</b> (${esc(a.provider==="openai"?"OpenAI-kompatibel":a.provider)})`:`AI: <b>belum diatur</b><br><small class="muted">isi API key di file .env milik admin server</small>`):"AI: mode heuristik offline"}
+async function refreshAI(){try{SERVER.ai=await api("/api/ai/status");SERVER.ok=true;SERVER.ml=SERVER.ai.ml!==false;
   sampleFn=SERVER.ai.enabled?(async(prompt)=>{const r=await api("/api/llm",{prompt});return{text:r.text}}):null}catch{SERVER.ok=false;sampleFn=null}
   side();const d=ds();if(d){const n=$("#asknote");if(n)n.textContent=askNote()}}
-function aiDialog(){const g=$("#dlg"),a=SERVER.ai||{};
-  const PRE={anthropic:{m:"claude-sonnet-5-5",u:""},groq:{m:"openai/gpt-oss-120b",u:"https://api.groq.com/openai/v1"},openai:{m:"gpt-4o-mini",u:"https://api.openai.com/v1"},ollama:{m:"llama3.1",u:"http://localhost:11434/v1"}};
-  const F="display:flex;flex-direction:column;gap:4px;margin:0 0 12px;font-size:13px";const I="width:100%;box-sizing:border-box";
-  g.innerHTML=`<div style="min-width:min(420px,86vw)"><h3 style="margin-top:0">Pengaturan LLM</h3><p class="muted" style="margin-top:0">Hanya untuk menjelaskan dan merencanakan; semua angka tetap dihitung mesin statistik/ML. Key disimpan di memori server (hilang saat server dimatikan). Untuk permanen, pakai file <code>.env</code>.</p>
-  <label style="${F}">Penyedia<select id="ac-p" style="${I}"><option value="anthropic">Anthropic (Claude)</option><option value="groq">Groq</option><option value="openai">OpenAI</option><option value="ollama">Ollama / LM Studio (lokal)</option></select></label>
-  <label style="${F}">Model<input id="ac-m" style="${I}"></label>
-  <label style="${F}" id="ac-ul">Base URL<input id="ac-u" style="${I}"></label>
-  <label style="${F}">API key<input id="ac-k" type="password" autocomplete="off" style="${I}" placeholder="${a.enabled?"kosongkan jika tidak diubah":"tempel key di sini"}"></label>
-  <div class="row" style="justify-content:flex-end"><button id="ac-x">Batal</button><button class="primary" id="ac-s">Simpan</button></div></div>`;
-  const cur=a.provider==="openai"?(/groq/.test(a.base_url||"")?"groq":/11434|localhost/.test(a.base_url||"")?"ollama":"openai"):"anthropic";
-  const fill=k=>{$("#ac-m").value=PRE[k].m;$("#ac-u").value=PRE[k].u;$("#ac-ul").style.display=k==="anthropic"?"none":"flex"};
-  g.showModal();$("#ac-p").value=cur;fill(cur);if(a.model&&a.enabled){$("#ac-m").value=a.model;if(a.base_url&&cur!=="anthropic")$("#ac-u").value=a.base_url}
-  $("#ac-p").onchange=e=>fill(e.target.value);$("#ac-x").onclick=()=>g.close();
-  $("#ac-s").onclick=async()=>{const k=$("#ac-p").value,b={provider:k==="anthropic"?"anthropic":"openai",model:$("#ac-m").value.trim()};const u=$("#ac-u").value.trim(),key=$("#ac-k").value.trim();if(k!=="anthropic"&&u)b.base_url=u;if(key)b.api_key=key;
-    if(!a.enabled&&!key&&k!=="ollama")return toast("Isi API key dulu.",true);
-    try{await api("/api/ai/config",b);g.close();await refreshAI();toast(SERVER.ai&&SERVER.ai.enabled?"AI aktif: "+SERVER.ai.model:"Tersimpan, tetapi key belum terbaca",!(SERVER.ai&&SERVER.ai.enabled))}catch(e){toast(e.message,true)}}}
 saveFn={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:"text/plain;charset=utf-8"})),a=document.createElement("a");a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}};
 
 /* ---- baca format yang tidak bisa dibaca browser lewat server ---- */
@@ -37,7 +20,7 @@ const ML_SKIP=new Set(["images_dup","embed_images"]);
 async function vMLX(d){
   V().innerHTML=`<div class="card"><h3>Analitik ML (server)</h3><p class="muted" style="margin-top:0">Mesin statistik dan machine learning Python (scikit-learn, scipy, statsmodels). Hasil dihitung di server lokal; AI/LLM tidak menghitung apa pun. Data dikirim ke server yang sedang kamu jalankan sendiri, bukan ke pihak lain.</p><div id="mlx-body"><p class="muted">Memuat…</p></div></div>`;
   const body=$("#mlx-body");
-  if(!SERVER.ok){body.innerHTML='<p class="muted">Server Python tidak terhubung. Buka aplikasi lewat <code>python run.py</code> agar tab ini aktif.</p>';return}
+  if(!SERVER.ml){body.innerHTML='<p class="muted">Tab ini butuh server Python penuh (scikit-learn, dll.). Versi yang sedang kamu buka hanya menyediakan antarmuka dan AI; jalankan aplikasi lewat <code>uvicorn app.main:app</code> untuk mesin ML.</p>';return}
   try{if(!SERVER.engines.length)SERVER.engines=(await api("/api/ml/catalog")).engines.filter(e=>!ML_SKIP.has(e.id))}catch(e){body.innerHTML=`<p class="muted">${esc(e.message)}</p>`;return}
   const E=SERVER.engines;body.innerHTML=`<label>Pilih analisis<select id="mx-e">${E.map(e=>`<option value="${e.id}" ${e.available===false?"disabled":""}>${esc(e.title)}${e.available===false?" (butuh paket tambahan)":""}</option>`).join("")}</select></label><p class="muted" id="mx-desc"></p><div id="mx-par" class="row" style="flex-wrap:wrap;align-items:flex-end"></div><div class="row"><button class="primary" id="mx-run">Jalankan</button></div><div id="mx-out"></div>`;
   const numCols=d.cols.filter(c=>colInfo(d,c).kind==="numeric"),dateCols=d.cols.filter(c=>colInfo(d,c).kind==="date"||colInfo(d,c).kind==="datetime"),txtCols=d.cols.filter(c=>["text","categorical"].includes(colInfo(d,c).kind));

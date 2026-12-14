@@ -757,15 +757,26 @@ function vEda(d){
 
 function vCharts(d){
   const o=n=>(n?'<option value="">—</option>':"")+d.cols.map(c=>`<option>${esc(c)}</option>`).join("");
-  V().innerHTML=`<div id="plan"></div><div class="card" id="studio"></div><div class="card"><h3>Rekomendasi otomatis</h3><p class="muted">Punya masalah? Tulis di bawah. Belum tahu masalahnya? Kosongkan dan biarkan aplikasi mencari pola atau masalah dari data.</p>
+  V().innerHTML=`<div id="plan"></div><div class="card" id="aic"></div><div class="card" id="studio"></div><div class="card"><h3>Rekomendasi otomatis</h3><p class="muted">Punya masalah? Tulis di bawah. Belum tahu masalahnya? Kosongkan dan biarkan aplikasi mencari pola atau masalah dari data.</p>
   <div class="form"><label style="flex:1;min-width:240px">Masalah atau pertanyaan (opsional)<input id="goal" placeholder="mis. bagaimana tren pendapatan? atau: bandingkan pendapatan per wilayah"></label><button class="primary" id="rec">Buat rekomendasi</button></div></div><div id="recout"></div>`;
-  drawPlan(d);studio(d);
+  drawPlan(d);aiChartBox(d);studio(d);
   $("#rec").onclick=()=>{const r=suggest(d,$("#goal").value),out=$("#recout");out.innerHTML="";
     if(r.insights.length){const c=document.createElement("div");c.className="card";c.innerHTML=`<h3>${$("#goal").value?"Temuan terkait":"Temuan dan potensi masalah"}</h3>`+r.insights.map(i=>`<div class="ins"><b>${esc(i.title)}</b>${i.kind==="quality"?'<span class="tag">kualitas data</span>':""}<small>${esc(i.detail)}</small></div>`).join("");out.append(c)}
     const g=document.createElement("div");g.className="grid";g.append(...r.charts.map(chartCard));out.append(g);
     if(!r.insights.length&&!r.charts.length)out.innerHTML='<div class="card">Belum ada temuan menonjol. Coba pertanyaan yang lebih spesifik atau pakai tab Tanya AI.</div>'};
 }
 
+function aiChartBox(d){const box=$("#aic");if(!box)return;
+  box.innerHTML=`<h3>Minta AI membuat grafik</h3><p class="muted" style="margin-top:0">Tulis grafik yang kamu mau dengan kata-kata biasa. AI hanya memilih jenis grafik dan kolomnya; angkanya dihitung aplikasi dari seluruh data.${sampleFn?"":" (AI belum tersedia di sini, jadi dipakai saran otomatis.)"}</p>
+  <div class="tb"><input id="aic-q" style="flex:1;min-width:240px" placeholder="mis. bandingkan rata-rata pendapatan per wilayah, atau tren penjualan per bulan" aria-label="Grafik yang diinginkan"><button class="primary" id="aic-go">Buat grafik</button></div><div id="aic-out"></div>`;
+  const go=async()=>{const q=$("#aic-q").value.trim();if(!q)return;const b=$("#aic-go"),out=$("#aic-out");b.disabled=true;out.innerHTML='<p class="muted">AI sedang memilih grafik…</p>';
+    try{const r=await askAI(d,"Buatkan grafik yang paling sesuai untuk permintaan ini (maksimal 2 grafik, isi array charts): "+q);out.innerHTML="";
+      if(r.answer){const p=document.createElement("p");p.textContent=r.answer;out.append(p)}
+      if(r.charts.length){const g=document.createElement("div");g.className="grid";g.append(...r.charts.map(chartCard));out.append(g)}
+      else if(!r.answer)out.innerHTML='<p class="muted">Belum ada grafik yang cocok. Coba sebut nama kolomnya.</p>'}
+    catch(e){out.innerHTML="";toast(e.message||"Gagal menghubungi AI",true)}
+    b.disabled=false};
+  $("#aic-go").onclick=go;$("#aic-q").onkeydown=e=>{if(e.key==="Enter")go()}}
 const askNote=()=>sampleFn?"Tanyakan apa saja tentang data ini. Claude hanya menerima nama kolom, statistik ringkas, dan 5 baris contoh. Diagram dan kueri yang ia usulkan dijalankan di browser pada data penuh.":"Claude belum tersedia di tampilan ini, jadi jawaban memakai analisis heuristik.";
 function vAsk(d){
   V().innerHTML=`<div class="card muted" id="asknote">${askNote()}</div><div id="chat"></div>

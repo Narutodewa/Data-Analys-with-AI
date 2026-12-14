@@ -49,38 +49,9 @@ def health():
     return {"status": "ok", "version": __version__, "chart_types": CHART_TYPES, "aggs": AGGS, "ai": ai.config.public()}
 
 
-class AIConfigIn(BaseModel):
-    provider: str | None = None
-    model: str | None = None
-    api_key: str | None = None
-    base_url: str | None = None
-    send_sample: bool | None = None
-
-
 @app.get("/api/ai/status")
 def ai_status():
     return ai.config.public()
-
-
-@app.post("/api/ai/config")
-def ai_config(body: AIConfigIn):
-    """Menyimpan pengaturan di memori proses saja (hilang saat server restart; key tidak pernah dikembalikan)."""
-    c = ai.config
-    if body.provider:
-        if body.provider not in ("anthropic", "openai"):
-            raise ValueError("provider harus 'anthropic' atau 'openai'.")
-        if body.provider != c.provider:
-            c.provider = body.provider
-            c._load_key()
-    if body.model is not None:
-        c.model = body.model.strip()
-    if body.base_url:
-        c.base_url = body.base_url.strip()
-    if body.api_key:
-        c.api_key = body.api_key.strip()
-    if body.send_sample is not None:
-        c.send_sample = body.send_sample
-    return c.public()
 
 
 # ------------------------------------------------------------------ dataset

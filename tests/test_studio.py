@@ -61,3 +61,26 @@ def test_ingest_inline_sqlite(tmp_path):
     con.close()
     r = c.post("/api/ingest/inline", files=[("files", ("x.db", p.read_bytes()))]).json()
     assert r["datasets"] and len(r["datasets"][0]["rows"]) == 5
+
+
+def test_ai_config_endpoint_removed_and_status_flags_ml():
+    assert c.post("/api/ai/config", json={"api_key": "x"}).status_code in (404, 405)
+    assert c.get("/api/ai/status").json()["ml"] is True
+
+
+def test_dotenv_loader(tmp_path, monkeypatch):
+    from app import ai
+    f = tmp_path / ".env"
+    f.write_text('# komentar\nTEST_KEY_A="abc"\nTEST_KEY_B=def\n', encoding="utf-8")
+    monkeypatch.delenv("TEST_KEY_A", raising=False)
+    monkeypatch.delenv("TEST_KEY_B", raising=False)
+    monkeypatch.setenv("TEST_KEY_B", "sudah_ada")
+    ai._load_dotenv(str(f))
+    import os
+    assert os.environ["TEST_KEY_A"] == "abc" and os.environ["TEST_KEY_B"] == "sudah_ada"
+    monkeypatch.delenv("TEST_KEY_A", raising=False)
+
+
+def test_studio_has_ai_chart_box_and_no_settings():
+    h = (ROOT / "app/static/studio.html").read_text(encoding="utf-8")
+    assert "aiChartBox" in h and "/api/ai/config" not in h and "aicfg" not in h

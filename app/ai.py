@@ -27,6 +27,23 @@ from .utils import jsonable
 TIMEOUT = 90.0
 
 
+def _load_dotenv(path: str = ".env"):
+    """Baca .env (di-gitignore) bila ada. Variabel yang sudah diset di lingkungan tidak ditimpa."""
+    from pathlib import Path
+    for f in (Path(path), Path(__file__).resolve().parent.parent / path):
+        if f.is_file():
+            for line in f.read_text(encoding="utf-8-sig").splitlines():
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+            break
+
+
+_load_dotenv()
+
+
 class AIConfig:
     def __init__(self):
         self.provider = os.getenv("AI_PROVIDER", "anthropic").lower()
@@ -51,7 +68,7 @@ class AIConfig:
 
     def public(self) -> dict:
         return {"enabled": self.enabled, "provider": self.provider, "model": self.effective_model,
-                "base_url": self.base_url if self.provider == "openai" else None, "send_sample": self.send_sample}
+                "base_url": self.base_url if self.provider == "openai" else None, "send_sample": self.send_sample, "ml": True}
 
 
 config = AIConfig()

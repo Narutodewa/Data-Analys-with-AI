@@ -77,24 +77,6 @@ $("#btn-paste").onclick = () => {
   d.showModal(); $("#pc").onclick = () => d.close();
   $("#pg").onclick = guard(async () => { const r = await api("/paste", { json: { text: $("#pt").value } }); d.close(); addDatasets(r); });
 };
-$("#btn-ai").onclick = () => {
-  const d = $("#dlg"), a = S.health.ai;
-  d.innerHTML = `<h3>Pengaturan AI</h3>
-  <p class="muted">Tanpa AI aplikasi tetap berfungsi (analisis heuristik). Kunci hanya disimpan di memori server lokal, hilang saat restart. Untuk permanen, isi file <code>.env</code>.</p>
-  <div class="form" style="flex-direction:column;align-items:stretch">
-   <label>Penyedia<select id="a-p"><option value="anthropic">Anthropic (Claude)</option><option value="openai">OpenAI / kompatibel (Ollama, LM Studio…)</option></select></label>
-   <label>Model (kosongkan untuk default)<input id="a-m" value="${esc(a.model)}"></label>
-   <label>API key<input id="a-k" type="password" placeholder="${a.enabled ? "•••••• (tersimpan)" : "sk-…"}"></label>
-   <label>Base URL (khusus OpenAI-kompatibel)<input id="a-u" value="${esc(a.base_url || "https://api.openai.com/v1")}"></label>
-   <label style="flex-direction:row;align-items:center;gap:8px"><input id="a-s" type="checkbox" ${a.send_sample ? "checked" : ""}> Kirim 5 baris contoh ke AI (matikan untuk data sensitif; hanya skema+statistik dikirim)</label>
-  </div><div class="row" style="margin-top:12px;justify-content:flex-end"><button id="ac">Tutup</button><button class="primary" id="as">Simpan</button></div>`;
-  $("#a-p").value = a.provider; d.showModal(); $("#ac").onclick = () => d.close();
-  $("#as").onclick = guard(async () => {
-    S.health.ai = await api("/ai/config", { json: { provider: $("#a-p").value, model: $("#a-m").value, api_key: $("#a-k").value || null, base_url: $("#a-u").value, send_sample: $("#a-s").checked } });
-    d.close(); renderSide(); toast("Pengaturan AI disimpan");
-  });
-};
-
 /* ------------------------------------------------------------------- main */
 function renderMain() {
   const ds = S.list.find((d) => d.id === cur());

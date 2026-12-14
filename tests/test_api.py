@@ -62,12 +62,10 @@ def test_multiple_images_merge_and_thumb(client):
     assert t.status_code == 200 and t.headers["content-type"] == "image/jpeg"
 
 
-def test_sample_and_paste_and_ai_config(client):
+def test_sample_and_paste(client):
     assert client.post("/api/sample").json()["datasets"][0]["rows"] == 304
     assert client.post("/api/paste", json={"text": "a,b\n1,2\n3,4"}).json()["datasets"][0]["rows"] == 2
-    r = client.post("/api/ai/config", json={"provider": "openai", "api_key": "secret", "model": "m"}).json()
-    assert r["enabled"] and "secret" not in str(r) and r["model"] == "m"
-    client.post("/api/ai/config", json={"provider": "anthropic"})
+
 
 
 def test_frontend_served(client):
