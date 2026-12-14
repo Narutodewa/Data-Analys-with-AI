@@ -127,7 +127,7 @@ dialog::backdrop{background:#0008}
 </aside>
 <main>
   <div id="empty" class="card"><h3>Mulai dengan memasukkan data</h3>
-    <p>Aplikasi ini membantu kamu <b>memahami isi sebuah data</b>: data itu tentang apa, kolom apa saja yang ada, dan apa arti tiap kolom. Tidak perlu paham statistik.</p><p class="muted"><b>Data</b> di sini adalah tabel seperti Excel: tiap <b>baris</b> adalah satu catatan (misalnya satu penjualan), tiap <b>kolom</b> adalah satu keterangan (misalnya tanggal atau harga).</p><p class="muted">Mulai: klik <b>Data contoh</b> di kiri untuk mencoba (data penjualan 304 baris), atau tarik file milikmu (CSV, Excel, JSON) ke kolom kiri, atau klik <b>Tempel data</b>. Setelah itu ikuti 3 langkah: <b>1. Data</b> (kenali dan rapikan), <b>2. Grafik</b> (temukan pola), <b>3. Cerita</b> (susun penjelasan untuk orang lain).</p>
+    <p>Aplikasi ini membantu kamu <b>memahami isi sebuah data</b>: data itu tentang apa, kolom apa saja yang ada, dan apa arti tiap kolom. Tidak perlu paham statistik.</p><p class="muted"><b>Data</b> di sini adalah tabel seperti Excel: tiap <b>baris</b> adalah satu catatan (misalnya satu penjualan), tiap <b>kolom</b> adalah satu keterangan (misalnya tanggal atau harga).</p><p class="muted">Mulai: klik <b>Data contoh</b> di kiri untuk mencoba (data penjualan 304 baris), atau tarik file milikmu (CSV, Excel, JSON) ke kolom kiri, atau klik <b>Tempel data</b>. Setelah itu ikuti 3 langkah: <b>1. Data</b> (kenali dan rapikan), <b>2. Grafik</b> (temukan pola), <b>3. Hasil</b> (susun penjelasan untuk orang lain).</p>
     <p class="muted">Semua pemrosesan terjadi di browser kamu. Seluruh isi datamu tidak dikirim ke mana pun. Hanya tombol <b>Minta Claude…</b> dan tab <b>Tanya AI</b> yang mengirim ringkasan (nama kolom, statistik, beberapa contoh isi, atau hasil model) ke Claude.</p></div>
   <div id="work" hidden>
     <div id="head"></div><div id="tabs"></div><section id="view"></section><div id="stepnav"></div>
@@ -367,9 +367,9 @@ function buildChart(d,s){
   return{title:lay.title.text,data,layout:lay,spec:s};
 }
 function plotInto(box,c){setTimeout(()=>{if(!window.Plotly){box.innerHTML='<p class="muted">Pustaka grafik belum termuat. Periksa koneksi internet lalu muat ulang.</p>';return}Plotly.newPlot(box,c.data,c.layout,{responsive:true,displaylogo:false})},0)}
-function chartCard(c){const el=document.createElement("div");el.className="card";el.innerHTML=`${c.why?`<p class="why">${esc(c.why)}</p>`:""}<div class="plot" style="min-height:300px"></div>${c.spec?'<div class="row" style="justify-content:flex-end;margin-top:6px"><button class="sm edit" title="Buka di Studio grafik untuk diubah">✏️ Ubah grafik</button><button class="sm pin" title="Simpan grafik ini ke langkah 3: Cerita">📌 Simpan ke Cerita</button></div>':""}`;
+function chartCard(c){const el=document.createElement("div");el.className="card";el.innerHTML=`${c.why?`<p class="why">${esc(c.why)}</p>`:""}<div class="plot" style="min-height:300px"></div>${c.spec?'<div class="row" style="justify-content:flex-end;margin-top:6px"><button class="sm edit" title="Buka di Studio grafik untuk diubah">✏️ Ubah grafik</button><button class="sm pin" title="Simpan grafik ini ke langkah 3: Hasil">📌 Simpan ke Hasil</button></div>':""}`;
   plotInto(el.querySelector(".plot"),c);
-  const p=el.querySelector(".pin");if(p)p.onclick=()=>{const d=ds();if(!d)return;(d.story||=[]).push({spec:{...c.spec,title:c.title},why:c.why||"",note:""});p.disabled=true;p.textContent="✓ Tersimpan di Cerita";const s3=$('[data-s="s3"] b');if(s3)s3.innerHTML=`3. Cerita <span class="pill">${d.story.length}</span>`;toast(`Disimpan ke Cerita (${d.story.length} grafik)`)};const ed=el.querySelector(".edit");if(ed)ed.onclick=()=>openInStudio(c.spec);return el}
+  const p=el.querySelector(".pin");if(p)p.onclick=()=>{const d=ds();if(!d)return;(d.story||=[]).push({spec:{...c.spec,title:c.title},why:c.why||"",note:""});p.disabled=true;p.textContent="✓ Tersimpan di Hasil";const s3=$('[data-s="s3"] b');if(s3)s3.innerHTML=`3. Hasil <span class="pill">${d.story.length}</span>`;toast(`Disimpan ke Hasil (${d.story.length} grafik)`)};const ed=el.querySelector(".edit");if(ed)ed.onclick=()=>openInStudio(c.spec);return el}
 function tryChart(d,s){try{return buildChart(d,s)}catch{return null}}
 function autoCharts(d){const k={};d.cols.forEach(c=>k[c]=kindOf(d,c));const N=d.cols.filter(c=>k[c]==="numeric"),C=d.cols.filter(c=>k[c]==="categorical"&&new Set(d.rows.map(r=>r[c])).size<=20),T=d.cols.filter(c=>k[c]==="datetime"),o=[];
   N.slice(0,3).forEach(c=>o.push({type:"histogram",x:c}));C.slice(0,2).forEach(c=>o.push({type:"bar",x:c,agg:"count"}));
@@ -571,9 +571,9 @@ function sampleData(){
   return d0;
 }
 
-/* Alur 3 langkah: Data -> Grafik -> Cerita. Alat teknis disimpan di menu Lanjutan. */
-const STEPS=[["s1","1. Data","Kenali dan rapikan datamu"],["s2","2. Grafik","Temukan pola dengan grafik dan AI"],["s3","3. Cerita","Susun penjelasan untuk orang lain"]];
-const SUB={s1:[["guide","Ringkasan"],["clean","Perbaiki masalah"],["data","Lihat tabel"]],s2:[["charts","Grafik"],["ml","Analisis AI"],["ask","Tanya AI"]],s3:[["story","Cerita"]]};
+/* Alur 3 langkah: Data -> Grafik -> Hasil. Alat teknis disimpan di menu Lanjutan. */
+const STEPS=[["s1","1. Data","Kenali dan rapikan datamu"],["s2","2. Grafik","Temukan pola dengan grafik dan AI"],["s3","3. Hasil","Susun penjelasan untuk orang lain"]];
+const SUB={s1:[["guide","Ringkasan"],["clean","Perbaiki masalah"],["data","Lihat tabel"]],s2:[["charts","Grafik"],["ml","Analisis AI"],["ask","Tanya AI"]],s3:[["story","Hasil"]]};
 const ADV=[["eda","Statistik detail (EDA)"],["pivot","Pivot & Rumus"],["tf","Transformasi & saring"]];
 const stepOf=t=>Object.keys(SUB).find(s=>SUB[s].some(x=>x[0]===t))||"adv";
 function render(){
@@ -912,7 +912,7 @@ function studio(d){
     ${F.labels?`<label class="chk"><input type="checkbox" data-k="labels" ${s.labels?"checked":""}> Tampilkan angka di grafik</label>`:""}
     ${F.hue&&!(s.type==="scatter"&&s.color)?`<div class="lbl">Warna</div><div class="sw">${PAL.map(h=>`<button data-hue="${h}" style="background:${h}" class="${(s.hue||PAL[0])===h?"on":""}" aria-label="Warna ${h}"></button>`).join("")}</div>`:""}`};
   box.innerHTML=`<h3>Studio grafik</h3><p class="muted" style="margin-top:0">Ubah pilihan di kiri, grafik langsung berubah dan penjelasannya ikut diperbarui. Klik <b>✏️ Ubah grafik</b> pada grafik mana pun untuk membukanya di sini.</p>
-   <div class="studio"><div class="ctl" id="edctl"></div><div><div id="edmsg" hidden></div><div id="edplot" style="min-height:340px"></div><div class="row" style="justify-content:flex-end;margin-top:6px"><button class="sm" id="edreset">Mulai ulang</button><button class="sm primary" id="edpin">📌 Simpan ke Cerita</button></div></div><div class="expl" id="edexp"></div></div>`;
+   <div class="studio"><div class="ctl" id="edctl"></div><div><div id="edmsg" hidden></div><div id="edplot" style="min-height:340px"></div><div class="row" style="justify-content:flex-end;margin-top:6px"><button class="sm" id="edreset">Mulai ulang</button><button class="sm primary" id="edpin">📌 Simpan ke Hasil</button></div></div><div class="expl" id="edexp"></div></div>`;
   let cur=null;
   const paint=()=>{$("#edctl").innerHTML=ctl()};
   const draw=()=>{const plot=$("#edplot"),msg=$("#edmsg");try{cur=buildChart(d,s);msg.hidden=true;plot.hidden=false;if(window.Plotly)Plotly.react(plot,cur.data,cur.layout,{responsive:true,displaylogo:false});else plot.innerHTML='<p class="muted">Pustaka grafik belum termuat. Periksa koneksi internet lalu muat ulang.</p>';explainInto(d,cur)}
@@ -924,7 +924,7 @@ function studio(d){
   $("#edctl").onchange=onEd;$("#edctl").oninput=onEd;
   $("#edctl").onclick=e=>{const b=e.target.closest("[data-hue]");if(b){s.hue=b.dataset.hue;paint();draw()}};
   $("#edreset").onclick=()=>{d.meta.ed=null;studio(d)};
-  $("#edpin").onclick=()=>{if(!cur)return toast("Grafik belum berhasil dibuat.",true);(d.story||=[]).push({spec:{...s,title:cur.title},why:"",note:""});const s3=$('[data-s="s3"] b');if(s3)s3.innerHTML=`3. Cerita <span class="pill">${d.story.length}</span>`;toast(`Grafik masuk ke Cerita (${d.story.length} grafik)`)};
+  $("#edpin").onclick=()=>{if(!cur)return toast("Grafik belum berhasil dibuat.",true);(d.story||=[]).push({spec:{...s,title:cur.title},why:"",note:""});const s3=$('[data-s="s3"] b');if(s3)s3.innerHTML=`3. Hasil <span class="pill">${d.story.length}</span>`;toast(`Grafik masuk ke Hasil (${d.story.length} grafik)`)};
   fix(false);paint();draw();
 }
 function explain(d,c){const s=c.spec,t=s.type,f=v=>esc(fmt(+(+v).toFixed(2))),o=[];
@@ -975,7 +975,7 @@ function mlCatCols(d,max){return d.cols.filter(c=>{const k=kindOf(d,c);if(k!=="c
 function numMatrix(d,cols){const raw=cols.map(c=>{const a=d.rows.map(r=>cleanNum(r[c])),f=a.filter(isFinite),md=f.length?median(f):0;return a.map(v=>isFinite(v)?v:md)});const mu=raw.map(a=>mean(a)),sd=raw.map(a=>std(a)||1);return{X:d.rows.map((_,i)=>cols.map((_,j)=>(raw[j][i]-mu[j])/sd[j])),raw}}
 function colPick(id,cols,sel,open){return`<details class="pick"${open?" open":""}><summary>${sel.length} dari ${cols.length} kolom ▾</summary><div>${cols.map(c=>`<label class="chk"><input type="checkbox" data-pk="${id}" value="${esc(c)}" ${sel.includes(c)?"checked":""}> ${esc(c)}</label>`).join("")}</div></details>`}
 function pickHandler(box,id,st,key,rerun,min){box.onchange=e=>{const el=e.target;if(el.dataset.pk!==id)return;const sel=[...box.querySelectorAll(`[data-pk="${id}"]:checked`)].map(x=>x.value);if(sel.length<min){el.checked=true;return toast(`Pilih minimal ${min} kolom.`,true)}st[key]=sel;st.po=true;rerun()}}
-function pinFig(d,fig,why){(d.story||=[]).push({fig:{title:fig.title,data:fig.data,layout:fig.layout},why,note:""});const s3=$('[data-s="s3"] b');if(s3)s3.innerHTML=`3. Cerita <span class="pill">${d.story.length}</span>`;toast(`Masuk ke Cerita (${d.story.length} grafik)`)}
+function pinFig(d,fig,why){(d.story||=[]).push({fig:{title:fig.title,data:fig.data,layout:fig.layout},why,note:""});const s3=$('[data-s="s3"] b');if(s3)s3.innerHTML=`3. Hasil <span class="pill">${d.story.length}</span>`;toast(`Masuk ke Hasil (${d.story.length} grafik)`)}
 function aiBtn(b,out,prompt){if(!b)return;b.onclick=async()=>{b.disabled=true;const t0=b.textContent;b.textContent="Claude sedang membaca hasil…";
   try{const r=await sampleFn(prompt()+"\n\nJelaskan untuk orang awam dalam 3 sampai 5 kalimat Bahasa Indonesia sederhana: apa artinya, apa yang perlu diwaspadai, dan satu langkah lanjutan yang masuk akal. Jangan mengarang angka di luar data di atas. Teks biasa tanpa markdown.",{cache:false});out.innerHTML=`<div class="msg a">${esc(String(r.text||"").trim())}</div>`;b.remove()}
   catch(e){b.disabled=false;b.textContent=t0;toast(e.code==="not_granted"?"Izin AI ditolak untuk halaman ini.":(e.message||"Gagal menghubungi Claude"),true)}}}
@@ -1029,7 +1029,7 @@ function mlAnomaly(d,box){
   const top=ord.slice(0,10);
   out.innerHTML=`<p class="big">Model menandai <b>${k}</b> dari ${X.length.toLocaleString("id-ID")} baris sebagai janggal.</p><div class="grid"><div class="plot" style="min-height:320px"></div><div><h4 style="margin:0 0 6px">10 baris paling janggal</h4><div class="tw" style="max-height:330px"><table><tr><th>Baris</th><th>Skor</th><th>Alasan utama</th>${st.cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>${top.map(i=>`<tr><td class="rn">${d.rows[i]._id}</td><td class="n">${sc[i].toFixed(2)}</td><td>${esc(why(i))}</td>${st.cols.map(c=>`<td class="n">${esc(fmt(d.rows[i][c]))}</td>`).join("")}</tr>`).join("")}</table></div></div></div>
    <p class="muted" style="font-size:12px">Skor 0–1: makin mendekati 1 makin janggal. Janggal belum tentu salah: bisa salah input, bisa juga kejadian istimewa yang layak diselidiki. Grafik memakai dua kolom yang paling membedakan baris janggal.</p>
-   <div class="row"><button id="a-col">Simpan hasil sebagai kolom "anomali"</button><button id="a-pin">📌 Simpan ke Cerita</button>${sampleFn?'<button id="a-ai">Minta Claude menjelaskan</button>':""}</div><div id="a-aiout" style="margin-top:8px"></div>`;
+   <div class="row"><button id="a-col">Simpan hasil sebagai kolom "anomali"</button><button id="a-pin">📌 Simpan ke Hasil</button>${sampleFn?'<button id="a-ai">Minta Claude menjelaskan</button>':""}</div><div id="a-aiout" style="margin-top:8px"></div>`;
   plotInto($(".plot",out),fig);
   $("#a-col",out).onclick=()=>addMlCol(d,"anomali",X.map((_,i)=>flag.has(i)?"Janggal":"Normal"),"Kolom hasil deteksi anomali");
   $("#a-pin",out).onclick=()=>pinFig(d,fig,`Isolation Forest menandai ${k} baris (${st.pct}%) paling janggal dari kolom ${st.cols.join(", ")}.`);
@@ -1057,7 +1057,7 @@ function mlCluster(d,box){
    <div class="tw" style="margin-bottom:12px"><table><tr><th>Segmen</th><th>Jumlah baris</th><th>Ciri utama</th>${st.cols.map(c=>`<th>rata-rata ${esc(c)}</th>`).join("")}</tr>${order.map(c=>`<tr><td><b>${name[c]}</b></td><td class="n">${members[c].length} (${Math.round(100*members[c].length/n)}%)</td><td style="white-space:normal;min-width:220px">${esc(desc(c))}</td>${st.cols.map((_,j)=>`<td class="n">${esc(fmt(+mean(members[c].map(i=>raw[j][i])).toFixed(2)))}</td>`).join("")}</tr>`).join("")}</table></div>
    <div class="plot" style="min-height:340px"></div>
    <p class="muted" style="font-size:12px">"Tinggi" dan "rendah" dibandingkan dengan rata-rata seluruh data. Grafik memakai dua kolom yang paling membedakan segmen.</p>
-   <div class="row"><button id="c-col">Simpan hasil sebagai kolom "segmen"</button><button id="c-pin">📌 Simpan ke Cerita</button>${sampleFn?'<button id="c-ai">Minta Claude menjelaskan</button>':""}</div><div id="c-aiout" style="margin-top:8px"></div>`;
+   <div class="row"><button id="c-col">Simpan hasil sebagai kolom "segmen"</button><button id="c-pin">📌 Simpan ke Hasil</button>${sampleFn?'<button id="c-ai">Minta Claude menjelaskan</button>':""}</div><div id="c-aiout" style="margin-top:8px"></div>`;
   plotInto($(".plot",out),fig);
   $("#c-col",out).onclick=()=>addMlCol(d,"segmen",lab.map(c=>name[c]),"Kolom hasil segmentasi");
   $("#c-pin",out).onclick=()=>pinFig(d,fig,`K-means membagi data menjadi ${k} segmen (silhouette ${sil.toFixed(2)}). `+order.map(c=>`${name[c]}: ${desc(c)}`).join("; ")+".");
@@ -1094,13 +1094,13 @@ function mlFactors(d,box){
   out.innerHTML=`<p class="big">${headTxt}</p>${weak?`<div class="mlnote">Model hampir tidak lebih baik dari tebakan sederhana, jadi urutan faktor di bawah kurang bisa dipercaya. Kemungkinan '${esc(tg)}' lebih banyak dipengaruhi hal di luar data ini.</div>`:""}${dom?`<div class="mlnote">'${esc(imp[0].g.name)}' sangat dominan (${pct(imp[0]).toFixed(0)}%). Bisa jadi kolom itu hampir sama dengan target, misalnya bagian dari rumus target. Coba keluarkan dari kolom penjelas untuk melihat faktor lain.</div>`:""}
    ${top.length?`<div class="grid"><div class="plot" style="min-height:320px"></div><div><h4 style="margin:0 0 6px">Artinya</h4>${top.slice(0,5).map(q=>`<div class="ins"><b>${esc(q.g.name)}</b> <span class="tag">${pct(q).toFixed(0)}%</span><small>${esc(note(q))}</small></div>`).join("")}</div></div>`:'<p class="muted">Tidak ada kolom yang membantu tebakan model.</p>'}
    <p class="muted" style="font-size:12px">Cara membaca: model belajar dari 80% data dan diuji pada 20% sisanya. Kepentingan sebuah kolom = seberapa turun ketepatan model bila isi kolom itu diacak. Ini menunjukkan keterkaitan, bukan bukti sebab-akibat.</p>
-   <div class="row">${top.length?'<button id="f-pin">📌 Simpan ke Cerita</button>':""}${sampleFn?'<button id="f-ai">Minta Claude menjelaskan</button>':""}</div><div id="f-aiout" style="margin-top:8px"></div>`;
+   <div class="row">${top.length?'<button id="f-pin">📌 Simpan ke Hasil</button>':""}${sampleFn?'<button id="f-ai">Minta Claude menjelaskan</button>':""}</div><div id="f-aiout" style="margin-top:8px"></div>`;
   if(top.length)plotInto($(".plot",out),fig);
   const pb=$("#f-pin",out);if(pb)pb.onclick=()=>pinFig(d,fig,plain(headTxt));
   aiBtn($("#f-ai",out),$("#f-aiout",out),()=>`Hasil model faktor berpengaruh (${isNum?"regresi ridge":"regresi logistik"}) pada data "${d.name}". Target: ${tg}. ${plain(headTxt)}${weak?" Model lemah.":""}\nKepentingan kolom (permutation importance):\n${top.map(q=>`- ${q.g.name}: ${pct(q).toFixed(0)}%. ${note(q)}`).join("\n")}`);
 }
 
-/* ---------- Langkah 3: Cerita ---------- */
+/* ---------- Langkah 3: Hasil ---------- */
 /* ---------- Ekspor laporan (tahap 4): satu file HTML mandiri, grafik jadi gambar PNG ---------- */
 async function storyFigs(d){
   const out=[];
@@ -1125,7 +1125,7 @@ footer{margin-top:36px;color:#5a6170;font-size:12px;border-top:1px solid #dfe2e8
 function storyPrompt(d){return`Kamu membantu mahasiswa menulis kesimpulan laporan analisis data "${d.name}" (${d.rows.length} baris). Berikut bagian-bagian laporan beserta catatan penulis:\n${(d.story||[]).map((it,i)=>{let t=it.fig?.title;if(!t)try{t=buildChart(d,it.spec).title}catch{t="Grafik"}return`${i+1}. ${t}${it.why?" ("+it.why+")":""}${it.note&&it.note.trim()?" — catatan: "+it.note.trim():""}`}).join("\n")}\n\nTulis kesimpulan 3 sampai 5 kalimat Bahasa Indonesia yang runtut: pesan utama, hal yang perlu diwaspadai (mis. korelasi bukan sebab-akibat), dan satu saran tindak lanjut. Hanya pakai informasi di atas, jangan mengarang angka. Teks biasa tanpa markdown.`}
 function vStory(d){
   const S=d.story||(d.story=[]);
-  V().innerHTML=`<div class="card"><h3>Cerita data</h3><p class="muted" style="margin-top:0">Susun grafik yang sudah kamu simpan menjadi penjelasan runtut untuk orang lain. Simpan grafik lewat tombol <b>📌 Simpan ke Cerita</b> di langkah 2, lalu tulis artinya dengan kata-katamu sendiri.</p>
+  V().innerHTML=`<div class="card"><h3>Hasil analisis</h3><p class="muted" style="margin-top:0">Susun grafik yang sudah kamu simpan menjadi penjelasan runtut untuk orang lain. Simpan grafik lewat tombol <b>📌 Simpan ke Hasil</b> di langkah 2, lalu tulis artinya dengan kata-katamu sendiri.</p>
    <label class="muted" for="sttl">Judul</label><input id="sttl" style="width:100%;margin-top:4px;font-size:16px" value="${esc(d.meta.storyTitle||"Analisis "+d.name)}"></div>
    ${S.length?'<div id="stl"></div>':'<div class="card"><p style="margin-top:0">Belum ada grafik yang disimpan.</p><button class="primary" data-go="charts">Ke langkah 2: Grafik</button></div>'}
    ${S.length?`<div class="card"><h3>Kesimpulan</h3><textarea id="stend" rows="4" class="prose" placeholder="Apa pesan utama dari data ini? Apa yang sebaiknya dilakukan?">${esc(d.meta.storyEnd||"")}</textarea></div><div class="card"><h3>Ekspor laporan</h3><p class="muted" style="margin-top:0">Menghasilkan satu file HTML berisi judul, grafik (sebagai gambar), catatanmu, dan kesimpulan. Bisa dibuka di browser mana pun, dikirim lewat email, atau dijadikan PDF lewat Cetak › Simpan sebagai PDF.</p><div id="rx-warn"></div><div class="row"><button class="primary" id="rx-dl">Unduh laporan (HTML)</button>${sampleFn?'<button id="rx-ai">Minta Claude menyusun kesimpulan</button>':""}</div></div>`:""}`;
