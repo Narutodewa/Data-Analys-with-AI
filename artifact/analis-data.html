@@ -591,13 +591,18 @@ function stepNav(){const n=$("#stepnav"),st=stepOf(D.tab),i=STEPS.findIndex(s=>s
   n.onclick=e=>{const b=e.target.closest("[data-s]");if(b){D.tab=SUB[b.dataset.s][0][0];render();window.scrollTo(0,0)}}}
 document.addEventListener("click",e=>{document.querySelectorAll(".adv[open],.pick[open]").forEach(a=>{if(!a.contains(e.target))a.open=false})});
 function head(d){
-  $("#head").innerHTML=`<div><h2>${esc(d.name)}</h2><small>${d.rows.length.toLocaleString("id-ID")} baris × ${d.cols.length} kolom${d.meta.note?" · "+esc(d.meta.note):""}</small></div><div class="row"><button id="h-undo" ${d.hist.length?"":"disabled"}>↶ Urungkan</button><button id="h-reset">Reset ke asli</button><button id="h-copy">Salin CSV</button><button id="h-dl" hidden>Unduh CSV</button></div>`;
+  $("#head").innerHTML=`<div><h2>${esc(d.name)} <button id="h-ren" title="Ubah nama dataset" aria-label="Ubah nama dataset" style="padding:1px 7px;font-size:13px">✎</button></h2><small>${d.rows.length.toLocaleString("id-ID")} baris × ${d.cols.length} kolom${d.meta.note?" · "+esc(d.meta.note):""}</small></div><div class="row"><button id="h-undo" ${d.hist.length?"":"disabled"}>↶ Urungkan</button><button id="h-reset">Reset ke asli</button><button id="h-copy">Salin CSV</button><button id="h-dl" hidden>Unduh CSV</button></div>`;
   $("#h-undo").onclick=()=>{undo(d);render()};
+  $("#h-ren").onclick=()=>renameDs(d);
   $("#h-reset").onclick=()=>{const g=$("#dlg");g.innerHTML=`<h3 style="margin-top:0">Reset ke data asli?</h3><p class="muted">Semua perubahan pada dataset ini akan hilang.</p><div class="row" style="justify-content:flex-end"><button id="rn">Batal</button><button class="primary" id="ry">Reset</button></div>`;g.showModal();$("#rn").onclick=()=>g.close();$("#ry").onclick=()=>{d.rows=JSON.parse(d.orig);d.cols=Object.keys(d.rows[0]||{}).filter(k=>k!=="_id");d.hist=[];d.ignored=new Set();g.close();render()}};
   $("#h-copy").onclick=async()=>{try{await navigator.clipboard.writeText(toCSV(d));toast("CSV disalin ke clipboard")}catch{const g=$("#dlg");g.innerHTML=`<h3 style="margin-top:0">Salin CSV manual</h3><textarea rows="12" readonly>${esc(toCSV(d))}</textarea><div class="row" style="margin-top:10px;justify-content:flex-end"><button id="cc">Tutup</button></div>`;g.showModal();$("#cc").onclick=()=>g.close();g.querySelector("textarea").select()}};
   if(saveFn){const b=$("#h-dl");b.hidden=false;b.onclick=async()=>{try{await saveFn.save({filename:d.name.replace(/\.[^.]+$/,"").replace(/\s+/g,"_")+"_bersih.csv",data:toCSV(d)})}catch(e){if(e&&e.code!=="declined")toast("Tidak bisa menyimpan: "+(e.message||e.code),true)}}}
 }
 const V=()=>$("#view");
+function renameDs(d){const g=$("#dlg");g.innerHTML=`<h3 style="margin-top:0">Ubah nama dataset</h3><label style="display:flex;flex-direction:column;gap:4px">Nama baru<input id="rn-v" maxlength="80" style="width:100%;box-sizing:border-box"></label><div class="row" style="justify-content:flex-end;margin-top:12px"><button id="rn-x">Batal</button><button class="primary" id="rn-s">Simpan</button></div>`;
+  g.showModal();const i=$("#rn-v");i.value=d.name;i.select();
+  const ok=()=>{const v=i.value.trim().replace(/\s+/g," ");if(!v)return toast("Nama tidak boleh kosong.",true);if(D.list.some(x=>x!==d&&x.name===v))return toast("Sudah ada dataset dengan nama itu.",true);d.name=v;g.close();toast("Nama diubah");render()};
+  $("#rn-s").onclick=ok;$("#rn-x").onclick=()=>g.close();i.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();ok()}}}
 const tableHTML=(cols,rows,cls=()=>"")=>`<div class="tw"><table><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map((v,i)=>`<td class="${typeof v==="number"?"n":v===null?"nul":""}">${v===null?"kosong":esc(fmt(v))}</td>`).join("")}</tr>`).join("")}</table></div>`;
 
 /* ---------- Pahami Data (mode pemula) ---------- */
