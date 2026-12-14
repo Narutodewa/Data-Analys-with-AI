@@ -1,12 +1,12 @@
 # Versi Cloudflare: antarmuka + AI (tanpa mesin ML Python).
-# Deploy:  python scripts/build_cloudflare.py  &&  cd cloudflare  &&  npx wrangler deploy
+# Deploy (dari folder utama repo):  python scripts/build_studio.py && python scripts/build_cloudflare.py && npx wrangler deploy
 # Key AI JANGAN ditulis di sini. Simpan sebagai secret:  npx wrangler secret put OPENAI_API_KEY
 name = "analis-data-ai"
-main = "src/worker.js"
+main = "cloudflare/src/worker.js"
 compatibility_date = "2025-01-01"
 
 [assets]
-directory = "./public"
+directory = "./cloudflare/public"
 binding = "ASSETS"
 run_worker_first = ["/api/*"]
 

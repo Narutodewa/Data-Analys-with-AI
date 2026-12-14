@@ -121,12 +121,13 @@ Mesin ML memakai Python (pandas, scikit-learn), yang tidak bisa berjalan di Clou
 **A. Cloudflare Workers (antarmuka + AI, tanpa tab Analitik ML).** Murah dan cepat; data tetap diproses di browser.
 ```bash
 python scripts/build_studio.py && python scripts/build_cloudflare.py
-cd cloudflare
 npx wrangler secret put OPENAI_API_KEY      # key Groq/OpenAI; JANGAN ditulis di file/commit
 npx wrangler deploy
 ```
-Pengaturan model ada di `cloudflare/wrangler.toml` (`[vars]`). Format SQLite/Parquet/ZIP dan tab Analitik ML tidak tersedia di jalur ini.
+Semua perintah dijalankan dari folder utama repo. Pengaturan model ada di `wrangler.toml` (`[vars]`). Format SQLite/Parquet/ZIP dan tab Analitik ML tidak tersedia di jalur ini.
 
 **B. Aplikasi penuh (dengan ML) lewat Cloudflare Tunnel.** Jalankan `docker build -t analis . && docker run -p 8000:8000 --env-file .env analis` di mesin/VPS-mu, lalu `cloudflared tunnel --url http://localhost:8000` (atau tunnel bernama dengan domainmu).
 
 **Penting bila situs bisa dibuka publik:** siapa pun yang tahu alamatnya bisa memakai kuota API key-mu. Pasang **Cloudflare Access** (gratis sampai 50 pengguna) di depan situs agar hanya akun yang kamu izinkan yang bisa masuk. Worker sudah membatasi panjang prompt dan token, tetapi itu bukan pengganti login.
+
+**Deploy otomatis dari GitHub (Workers Builds):** hubungkan repo di dashboard Cloudflare (Worker → Settings → Builds) dengan *Root directory* kosong, *Build command* `python3 scripts/build_cloudflare.py`, *Deploy command* `npx wrangler deploy`.
