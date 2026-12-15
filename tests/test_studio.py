@@ -23,7 +23,7 @@ def test_pages_served():
 def test_build_studio_is_reproducible_and_has_hooks(tmp_path):
     subprocess.run([sys.executable, str(ROOT / "scripts" / "build_studio.py")], check=True, cwd=ROOT)
     h = (ROOT / "app/static/studio.html").read_text(encoding="utf-8")
-    for hook in ("vMLX", "/api/ml/inline", "/api/llm", "serverIngest", "b-folder"):
+    for hook in ("vMLX", "/api/ml/inline", "/api/llm", "serverIngest"):
         assert hook in h
     assert "Claude" not in h
 

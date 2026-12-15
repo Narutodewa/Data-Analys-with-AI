@@ -115,8 +115,8 @@ dialog::backdrop{background:#0008}
   <h1>Analis Data <span>AI</span></h1>
   <div id="drop" tabindex="0" role="button" aria-label="Pilih file data">
     <b>Tarik file ke sini</b> atau klik
-    <small>CSV · TSV · TXT · JSON/JSONL · Excel · Gambar</small>
-    <input id="file" type="file" multiple hidden accept=".csv,.tsv,.txt,.json,.jsonl,.ndjson,.xlsx,.xls,image/*">
+    <small>CSV · TSV · TXT · JSON/JSONL · Excel</small>
+    <input id="file" type="file" multiple hidden accept=".csv,.tsv,.txt,.json,.jsonl,.ndjson,.xlsx,.xls">
   </div>
   <div class="row"><button id="b-paste">Tempel data</button><button id="b-sample" class="primary">Data contoh</button></div>
   <h2>Dataset</h2>
@@ -202,11 +202,11 @@ function fromText(name,text){
   const r=parseDelimited(text);return r?mk(name,r):textDs(name,text);
 }
 async function readFiles(files){
-  const imgs=[],out=[];
+  const out=[];
   for(const f of files){
     const ext=(f.name.split(".").pop()||"").toLowerCase();
     try{
-      if(f.type.startsWith("image/")){imgs.push(f);continue}
+      if(f.type.startsWith("image/"))throw new Error("file gambar tidak didukung.");
       if(["xlsx","xls"].includes(ext)){
         if(!window.XLSX)throw new Error("Pustaka Excel belum termuat. Periksa koneksi lalu coba lagi.");
         const wb=XLSX.read(await f.arrayBuffer());
@@ -220,29 +220,7 @@ async function readFiles(files){
       else{const r=parseDelimited(text);out.push(r?mk(f.name,r):textDs(f.name,text))}
     }catch(e){toast(`${f.name}: ${e.message}`,true)}
   }
-  if(imgs.length)try{out.push(await imageDs(imgs))}catch(e){toast(e.message,true)}
   return out;
-}
-async function imageDs(files){
-  const rows=[],thumbs={};
-  for(const f of files){
-    const url=URL.createObjectURL(f);
-    try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("rusak"));i.src=url});
-      const w=img.naturalWidth,h=img.naturalHeight,sc=Math.min(1,256/Math.max(w,h)),cw=Math.max(3,Math.round(w*sc)),ch=Math.max(3,Math.round(h*sc));
-      const cv=document.createElement("canvas");cv.width=cw;cv.height=ch;const cx=cv.getContext("2d",{willReadFrequently:true});cx.drawImage(img,0,0,cw,ch);
-      const px=cx.getImageData(0,0,cw,ch).data,g=new Float32Array(cw*ch);let r=0,gg=0,b=0;
-      for(let i=0,j=0;i<px.length;i+=4,j++){r+=px[i];gg+=px[i+1];b+=px[i+2];g[j]=.299*px[i]+.587*px[i+1]+.114*px[i+2]}
-      const n=cw*ch,br=mean([...g]),ct=std([...g]);let lap=[];
-      for(let y=1;y<ch-1;y++)for(let x=1;x<cw-1;x++){const k=y*cw+x;lap.push(-4*g[k]+g[k-1]+g[k+1]+g[k-cw]+g[k+cw])}
-      const lm=mean(lap),sharp=lap.reduce((s,v)=>s+(v-lm)**2,0)/Math.max(1,lap.length);
-      const t=document.createElement("canvas");const ts=Math.min(1,96/Math.max(cw,ch));t.width=Math.max(1,Math.round(cw*ts));t.height=Math.max(1,Math.round(ch*ts));t.getContext("2d").drawImage(cv,0,0,t.width,t.height);
-      thumbs[f.name]=t.toDataURL("image/jpeg",.7);
-      const R=Math.round(r/n),G=Math.round(gg/n),B=Math.round(b/n);
-      rows.push({filename:f.name,width:w,height:h,aspect_ratio:+(w/h).toFixed(3),size_kb:+(f.size/1024).toFixed(1),mean_r:R,mean_g:G,mean_b:B,brightness:+br.toFixed(1),contrast:+ct.toFixed(1),sharpness:+sharp.toFixed(1),rata_rata_warna:"#"+[R,G,B].map(v=>v.toString(16).padStart(2,"0")).join("")});
-    }catch{toast(`${f.name}: gambar tidak bisa dibaca`,true)}finally{URL.revokeObjectURL(url)}
-  }
-  if(!rows.length)throw new Error("Tidak ada gambar yang terbaca.");
-  return mk(files.length>1?`Kumpulan gambar (${rows.length})`:files[0].name,{cols:Object.keys(rows[0]),rows},"image",{thumbs,note:"Setiap baris satu gambar; kolom berisi fitur visual."});
 }
 
 /* ---------- jenis kolom ---------- */
@@ -566,7 +544,7 @@ function sampleData(){
   pickIdx(25).forEach(i=>rows[i].kepuasan=null);pickIdx(8).forEach(i=>rows[i].biaya_iklan=null);
   [[10,99999],[77,123456],[150,-5000]].forEach(([i,v])=>rows[i].pendapatan=v);rows[5].wilayah="jakarta ";rows[40].wilayah="BANDUNG";
   rows[3].harga="$250";rows[60].harga="1,200";rows[20].harga="tidak ada";[0,1,2,3].forEach(i=>rows.push({...rows[i]}));
-  const d0=mk("contoh_penjualan.csv",{cols:Object.keys(rows[0]),rows},"table",{note:"Data sintetis dengan masalah yang sengaja disisipkan."});
+  const d0=mk("contoh_penjualan.csv",{cols:Object.keys(rows[0]),rows},"table");
   d0.meta.desc={tanggal:"Tanggal terjadinya penjualan (satu baris per hari).",wilayah:"Kota tempat penjualan terjadi.",kategori:"Jenis produk yang dijual: Elektronik, Fashion, atau Makanan.",harga:"Harga satu barang.",jumlah:"Berapa unit barang yang terjual.",biaya_iklan:"Uang yang dipakai untuk beriklan.",pendapatan:"Total uang yang masuk dari penjualan tersebut.",kepuasan:"Skor kepuasan pelanggan, dari 1 (buruk) sampai 5 (sangat baik).",negara:"Negara tempat penjualan (semuanya sama, jadi tidak membantu analisis)."};
   return d0;
 }

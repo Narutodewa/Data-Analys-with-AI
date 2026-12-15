@@ -30,12 +30,12 @@ def sub(old: str, new: str, count: int = 1):
 sub('<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>', '<script src="/static/vendor/plotly.min.js"></script>')
 
 # 2. Folder upload + teks drop
-sub('<small>CSV · TSV · TXT · JSON/JSONL · Excel · Gambar</small>',
-    '<small>CSV · TSV · TXT · JSON · Excel · SQL · SQLite · Parquet · ZIP · Gambar</small>')
+sub('<small>CSV · TSV · TXT · JSON/JSONL · Excel</small>',
+    '<small>CSV · TSV · TXT · JSON · Excel · SQL · SQLite · Parquet · ZIP</small>')
 sub('<div class="row"><button id="b-paste">Tempel data</button><button id="b-sample" class="primary">Data contoh</button></div>',
     '<div class="row"><button id="b-paste">Tempel data</button><button id="b-sample" class="primary">Data contoh</button></div>'
-    '<div class="row"><button id="b-folder" title="Pilih satu folder (mis. folder gambar)">Unggah folder</button><input id="dirin" type="file" webkitdirectory multiple hidden></div>')
-sub('accept=".csv,.tsv,.txt,.json,.jsonl,.ndjson,.xlsx,.xls,image/*"', 'accept=".csv,.tsv,.txt,.json,.jsonl,.ndjson,.xlsx,.xls,.sql,.db,.sqlite,.sqlite3,.parquet,.zip,image/*"')
+    )
+sub('accept=".csv,.tsv,.txt,.json,.jsonl,.ndjson,.xlsx,.xls"', 'accept=".csv,.tsv,.txt,.json,.jsonl,.ndjson,.xlsx,.xls,.sql,.db,.sqlite,.sqlite3,.parquet,.zip"')
 
 # 3. Teks privasi
 html, n = re.subn(r'<p class="muted">Semua pemrosesan terjadi di browser kamu\..*?</p>',
@@ -67,8 +67,6 @@ html = html[:i] + "refreshAI();\n" + html[j:]
 # 8. Sisipkan modul server sebelum boot (setelah semua fungsi/const terdefinisi), plus folder upload
 patch = JS.read_text(encoding="utf-8")
 patch += '''
-$("#b-folder").onclick=()=>$("#dirin").click();
-$("#dirin").onchange=async e=>{const f=[...e.target.files];e.target.value="";if(f.length)addSets(await readFiles(f))};
 '''
 sub("refreshAI();\n", patch + "\nrefreshAI();\n")
 
